@@ -29,8 +29,11 @@ const PUBLIC_SITE_FOLDERS = ["images", "downloads"];
  * - the site's `images/` and `downloads/`, at the same addresses;
  * - the shared stylesheets and scripts, under `shared-assets/`.
  */
-export async function buildStaticSiteFiles(siteFolder: SiteFolder): Promise<StaticSiteFiles> {
-  const site = await openSiteToRender(siteFolder);
+export async function buildStaticSiteFiles(
+  siteFolder: SiteFolder,
+  publishSettings: { turnstileSiteKey?: string } = {},
+): Promise<StaticSiteFiles> {
+  const site = await openSiteToRender(siteFolder, publishSettings.turnstileSiteKey);
   const files: StaticSiteFiles = new Map();
 
   const renderedAddresses = new Map<string, Promise<RenderedSiteAddress>>();
