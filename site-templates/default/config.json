@@ -1,0 +1,67 @@
+{
+  "id": "default",
+  "displayName": "New Site",
+  "brand": {
+    "name": "New Site",
+    "tagline": "Replace this with your tagline.",
+    "identityLine": null,
+    "logo": {
+      "primary": null,
+      "favicon": null
+    },
+    "supportEmail": null
+  },
+  "meta": {
+    "defaultTitle": "New Site",
+    "titleTemplate": "%s | New Site",
+    "defaultDescription": "Replace this with a one-sentence description of the site.",
+    "ogImage": null
+  },
+  "theme": {
+    "colors": {
+      "primary": "#0f172a",
+      "accent": "#2563eb",
+      "background": "#ffffff",
+      "foreground": "#0f172a",
+      "muted": "#475569",
+      "border": "#e2e8f0"
+    },
+    "fonts": {
+      "heading": {
+        "family": "system-ui",
+        "stack": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        "weights": [
+          600,
+          700
+        ],
+        "sizes": {
+          "h1": "2.4rem",
+          "h2": "1.7rem",
+          "h3": "1.25rem",
+          "h4": "1.1rem"
+        }
+      },
+      "body": {
+        "family": "system-ui",
+        "stack": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        "weights": [
+          400,
+          500,
+          600
+        ],
+        "sizes": {
+          "base": "1rem",
+          "small": "0.9rem",
+          "large": "1.1rem"
+        }
+      }
+    },
+    "radius": {
+      "default": "10px",
+      "small": "6px"
+    }
+  },
+  "tracking": {
+    "gaId": null
+  }
+}

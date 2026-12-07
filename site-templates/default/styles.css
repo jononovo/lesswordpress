@@ -1,0 +1,150 @@
+/* ============================================================
+   Site overrides for the default starter site.
+
+   The base stylesheet at _general/styles.base.css is auto-loaded
+   on every page and provides the underlying typography, .hero,
+   .cards, .site-form, .site-news-cards etc. — all driven by the
+   --site-* CSS custom properties pushed from config.json → theme.
+
+   Everything below is page-local layout for the demo pages
+   (home / team / contact). It's intentionally narrow: only
+   selectors that don't already exist in the base. Delete or
+   replace these when you fork the site.
+   ============================================================ */
+
+/* ---- Shared bits used on multiple demo pages ---- */
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+  color: var(--site-color-accent);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.eyebrow-light { color: #93c5fd; }
+.eyebrow-center { text-align: center; }
+.section-intro {
+  text-align: center;
+  max-width: 58ch;
+  margin: 0 auto 32px;
+}
+.section-intro p {
+  color: var(--site-color-muted);
+  font-size: 1.05rem;
+  margin: 0;
+}
+.cta-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 22px;
+}
+.cta-secondary {
+  display: inline-block;
+  padding: 12px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  text-decoration: none;
+  border-radius: var(--site-radius-small);
+  font-weight: 600;
+}
+.cta-secondary:hover { background: rgba(255, 255, 255, 0.08); }
+
+/* ---- Home page ---- */
+.home-hero-inner {
+  text-align: center;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.home-hero-inner h1 {
+  font-size: clamp(2.4rem, 4.8vw, 3.4rem);
+  margin-bottom: 16px;
+  line-height: 1.1;
+}
+.home-hero-inner p.lede {
+  font-size: 1.2rem;
+  color: #e2e8f0;
+  max-width: 58ch;
+  margin: 0 auto 24px;
+}
+.news-preview-foot {
+  margin-top: 24px;
+  font-weight: 600;
+  text-align: center;
+}
+/* ---- Contact page ---- */
+.contact-intro {
+  text-align: center;
+  max-width: 60ch;
+  margin: 0 auto 40px;
+}
+.contact-intro p.lede {
+  color: var(--site-color-muted);
+  font-size: 1.1rem;
+  margin: 0;
+}
+.contact-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .contact-tabs { grid-template-columns: 1fr; }
+}
+.contact-pane h2 { font-size: 1.4rem; margin-bottom: 6px; }
+.contact-pane > p { color: var(--site-color-muted); margin-bottom: 20px; }
+
+/* ---- Team page ---- */
+.team-intro {
+  text-align: center;
+  max-width: 60ch;
+  margin: 0 auto 40px;
+}
+.team-intro p.lede {
+  color: var(--site-color-muted);
+  font-size: 1.1rem;
+  margin: 0;
+}
+.team-cards {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.team-card {
+  padding: 28px 22px;
+  border: 1px solid var(--site-color-border);
+  border-radius: var(--site-radius-default);
+  background: #fff;
+  text-align: center;
+}
+.team-avatar {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--site-color-primary), var(--site-color-accent));
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.6rem;
+  font-family: var(--site-font-heading);
+  letter-spacing: -0.02em;
+}
+.team-card h3 { margin-bottom: 4px; }
+.team-card .role {
+  color: var(--site-color-accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.team-card .bio {
+  color: var(--site-color-muted);
+  font-size: 0.95rem;
+  margin: 0;
+}

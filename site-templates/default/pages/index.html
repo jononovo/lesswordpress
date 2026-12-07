@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Welcome</title>
+  <meta name="description" content="A starter site demonstrating every LessWordPress module in context. Edit pages/index.html to make it yours." />
+</head>
+<body>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-inner home-hero-inner">
+      <p class="eyebrow eyebrow-light">Demo site</p>
+      <h1>Your headline goes here.</h1>
+      <p class="lede">Replace this paragraph with a short description of what your organisation does, who it serves, and what visitors should do next.</p>
+      <div class="cta-row">
+        <a class="hero-cta" href="/contact">Get in touch</a>
+        <a class="cta-secondary" href="/news">Read the latest</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Explainer video section. -->
+  <section>
+    <div class="section-intro">
+      <p class="eyebrow eyebrow-center">Watch</p>
+      <h2>Two minutes on what we do.</h2>
+      <p>Click play for a short explainer. Replace the YouTube ID and the loop assets via the module's <code>data-*</code> attributes.</p>
+    </div>
+    <!-- explainer-video module. Add data-poster + data-mp4 + data-webm for a
+         silent looping teaser; data-youtube-id makes the panel clickable. -->
+    <div data-module="explainer-video"
+         data-youtube-id="aqz-KE-bpKQ"
+         data-aspect="16/9"
+         data-max-width="800px"></div>
+  </section>
+
+  <!-- What we do: three plain cards. -->
+  <section>
+    <p class="eyebrow">What we do</p>
+    <h2>Three things, said clearly.</h2>
+    <div class="cards">
+      <div class="card"><h3>Pillar one</h3><p>Replace this card with the first thing visitors should understand about your work.</p></div>
+      <div class="card"><h3>Pillar two</h3><p>Keep each card to one or two sentences &mdash; the homepage is not the place for depth.</p></div>
+      <div class="card"><h3>Pillar three</h3><p>Link to a deeper page if a visitor wants more.</p></div>
+    </div>
+  </section>
+
+  <!-- Latest news preview. -->
+  <section>
+    <p class="eyebrow">Latest news</p>
+    <h2>What's new.</h2>
+    <div data-module="news-list" data-layout="cards" data-limit="3"></div>
+    <p class="news-preview-foot"><a href="/news">All news &rarr;</a></p>
+  </section>
+</body>
+</html>

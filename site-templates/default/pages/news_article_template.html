@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}" />
+</head>
+<body>
+  <article class="site-article">
+    <div class="site-container site-article-inner">
+      <p class="site-article-back"><a href="{{back_url}}">&larr; All news</a></p>
+      <header class="site-article-header">
+        <h1 class="site-article-title">{{title}}</h1>
+        <p class="site-article-meta">
+          <time datetime="{{date_iso}}">{{date}}</time>{{author_suffix}}
+        </p>
+      </header>
+      <div class="site-article-body">
+        <div data-slot="news-body"></div>
+      </div>
+      <footer class="site-article-footer">
+        <a href="{{back_url}}">&larr; Back to all news</a>
+      </footer>
+    </div>
+  </article>
+</body>
+</html>
