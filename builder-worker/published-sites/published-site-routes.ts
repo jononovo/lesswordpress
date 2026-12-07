@@ -16,6 +16,7 @@ import { requireBuilderSite, requireMemberCapability, requireSiteVersion } from 
 import { SITE_VERSION_ID_RULE } from "../site-versions/site-version-records";
 import { siteRouteParamsSchema } from "../sites/site-ids";
 import { publishedSiteInstallSettings } from "./published-site-install-settings";
+import { findWorkersDevSubdomain } from "./workers-dev-subdomain";
 
 /** Cloudflare's static asset limits: 20,000 files a version, 25 MiB a file. */
 const MAX_PUBLISHED_SITE_FILES = 20_000;
@@ -54,8 +55,15 @@ const publishedSiteVersionSchema = z.object({
  * online.
  */
 export const publishedSiteRoutes = new Hono<BuilderWorkerContext>()
-  // The install's Turnstile site key, which the builder app builds forms with.
-  .get("/published-site-settings", (c) => c.json({ turnstileSiteKey: c.env.TURNSTILE_SITE_KEY || null }))
+  // The install's Turnstile site key, which the builder app builds forms with, and the account's workers.dev
+  // subdomain, which the app makes sites' free addresses from (null without Cloudflare settings, as in local development).
+  .get("/published-site-settings", async (c) => {
+    const credentials = findCloudflareAccountCredentials(c.env);
+    return c.json({
+      turnstileSiteKey: c.env.TURNSTILE_SITE_KEY || null,
+      workersDevSubdomain: credentials ? await findWorkersDevSubdomain(credentials) : null,
+    });
+  })
   .post(
     "/sites/:siteId/published-site/assets-upload-session",
     zValidator("param", siteRouteParamsSchema, refuseInvalidBuilderRequest),

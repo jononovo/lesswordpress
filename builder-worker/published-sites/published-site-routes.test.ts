@@ -182,8 +182,27 @@ describe("publishing a site from the builder", () => {
     expect((await publishRequest(EDITOR, "publish-gates", "versions", versionBody)).status).toBe(200);
   });
 
-  it("answers the Turnstile site key forms are built with", async () => {
+  it("answers the Turnstile site key forms are built with, and no workers.dev subdomain without the Cloudflare settings", async () => {
     const response = await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/published-site-settings", {}, { TURNSTILE_SITE_KEY: "turnstile-site-key" });
-    expect(await response.json()).toEqual({ turnstileSiteKey: "turnstile-site-key" });
+    expect(await response.json()).toEqual({ turnstileSiteKey: "turnstile-site-key", workersDevSubdomain: null });
+  });
+
+  it("answers the account's workers.dev subdomain, or null when the account has none or Cloudflare refuses", async () => {
+    const recordedCalls = fakeCloudflareApi(() => ({ result: { subdomain: "owner" } }));
+    const response = await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/published-site-settings", {}, PUBLISHING_SETTINGS);
+    expect(await response.json()).toEqual({ turnstileSiteKey: null, workersDevSubdomain: "owner" });
+    expect(recordedCalls.map((apiCall) => apiCall.url.pathname)).toEqual(["/client/v4/accounts/test-account/workers/subdomain"]);
+
+    vi.restoreAllMocks();
+    fakeCloudflareApi(() => ({ httpStatus: 404, errors: [{ code: 10007, message: "workers.api.error.subdomain_not_found" }] }));
+    const noSubdomainResponse = await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/published-site-settings", {}, PUBLISHING_SETTINGS);
+    expect(await noSubdomainResponse.json()).toEqual({ turnstileSiteKey: null, workersDevSubdomain: null });
+
+    vi.restoreAllMocks();
+    fakeCloudflareApi(() => ({ httpStatus: 403, errors: [{ code: 10000, message: "Authentication error" }] }));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const refusedResponse = await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/published-site-settings", {}, PUBLISHING_SETTINGS);
+    expect(refusedResponse.status).toBe(200);
+    expect(await refusedResponse.json()).toEqual({ turnstileSiteKey: null, workersDevSubdomain: null });
   });
 });
