@@ -3,6 +3,8 @@
   "references": [
     { "path": "./tsconfig.builder-app.json" },
     { "path": "./tsconfig.builder-worker.json" },
+    { "path": "./tsconfig.site-renderer.json" },
+    { "path": "./tsconfig.site-assets.json" },
     { "path": "./tsconfig.node.json" }
   ]
 }
