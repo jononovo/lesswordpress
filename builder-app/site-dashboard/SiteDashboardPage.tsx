@@ -47,7 +47,7 @@ export function SiteDashboardPage() {
         </Card>
         <Card>
           <CardHeader>
-            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Versions on disk</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Versions</p>
           </CardHeader>
           <CardBody>
             <p className="text-2xl font-semibold">{versionCount}</p>
