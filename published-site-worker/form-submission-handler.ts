@@ -2,7 +2,8 @@ import { drizzle } from "drizzle-orm/d1";
 import { z } from "zod";
 import { submissionsTable } from "../database/submissions-table";
 import { sendFormNotificationEmail } from "./form-notification-email";
-import { FORM_PAYLOAD_SCHEMAS_BY_FORM_TYPE, FORM_TYPES } from "./form-submission-schemas";
+import { FORM_PAYLOAD_SCHEMAS_BY_FORM_TYPE } from "./form-submission-schemas";
+import { FORM_TYPES } from "./form-types";
 import { verifyTurnstileToken } from "./turnstile-token-verification";
 import { hashVisitorIp } from "./visitor-ip-hash";
 
