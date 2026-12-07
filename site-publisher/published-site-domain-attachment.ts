@@ -8,6 +8,19 @@ export class SiteHostnameZoneNotFoundError extends Error {
   }
 }
 
+/** Hostnames already attached to the site's Worker; none for a site that hasn't been published. */
+export async function listPublishedSiteHostnames(
+  credentials: CloudflareAccountCredentials,
+  publishedSiteWorkerName: string,
+): Promise<string[]> {
+  const attachedDomains = await requestCloudflareApi<{ hostname: string }[]>(
+    credentials,
+    cloudflareAccountApiPath(credentials, `/workers/domains?service=${encodeURIComponent(publishedSiteWorkerName)}`),
+    { method: "GET" },
+  );
+  return attachedDomains.map((attachedDomain) => attachedDomain.hostname);
+}
+
 /** Serves the site at a hostname on one of the account's zones; Cloudflare adds the DNS record and certificate. */
 export async function attachPublishedSiteDomain(
   credentials: CloudflareAccountCredentials,

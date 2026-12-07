@@ -9,11 +9,12 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build && vite build --config cli/vite.config.ts",
+    "dev": "npm run build-published-site-worker && vite",
+    "build": "npm run build-published-site-worker && vite build && vite build --config cli/vite.config.ts",
+    "build-published-site-worker": "vite build --config published-site-worker/vite.config.ts",
     "generate-worker-types": "wrangler types --include-env=false worker-runtime-types.d.ts && wrangler types builder-worker/builder-worker-env.d.ts --include-runtime=false --strict-vars=false --env-interface BuilderWorkerEnv --env-file .dev.vars.example && wrangler types -c published-site-worker/wrangler.jsonc --include-runtime=false --strict-vars=false --env-interface PublishedSiteWorkerEnv published-site-worker/published-site-worker-env.d.ts",
     "typecheck": "npm run generate-worker-types && tsc -b",
-    "test": "vitest run",
+    "test": "npm run build-published-site-worker && vitest run",
     "generate-database-migration": "drizzle-kit generate",
     "lesswordpress": "node --env-file-if-exists=.env dist/cli/lesswordpress-cli.js"
   },

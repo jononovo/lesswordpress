@@ -7,6 +7,7 @@ import { masterFileRoutes } from "./master-files/master-file-routes";
 import { signInMember } from "./member-sign-in/member-sign-in";
 import { signedInMemberRoutes } from "./member-sign-in/signed-in-member-routes";
 import { memberRoutes } from "./members/member-routes";
+import { publishedSiteRoutes } from "./published-sites/published-site-routes";
 import { siteDomainRoutes } from "./site-domains/site-domain-routes";
 import { siteFileContentRoutes } from "./site-files/site-file-content-routes";
 import { siteFileRoutes } from "./site-files/site-file-routes";
@@ -39,7 +40,8 @@ const builderApi = new Hono<BuilderWorkerContext>()
   .route("/builder/site-file-contents", siteFileContentRoutes)
   .route("/builder/members", memberRoutes)
   .route("/builder/submissions", submissionRoutes)
-  .route("/builder/master-files", masterFileRoutes);
+  .route("/builder/master-files", masterFileRoutes)
+  .route("/builder", publishedSiteRoutes);
 
 export type BuilderApi = typeof builderApi;
 

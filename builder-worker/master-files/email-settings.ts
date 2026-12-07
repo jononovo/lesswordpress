@@ -48,3 +48,17 @@ export async function saveEmailSettings(siteFiles: R2Bucket, emailSettings: Emai
 export function formatEmailSettings(emailSettings: EmailSettings): string {
   return JSON.stringify(emailSettings, null, 2);
 }
+
+/**
+ * What a site's published Worker is told about form emails, resolved as
+ * hosted LessWordPress resolves them: the site's own recipient and subject
+ * before the defaults, the sender before its fallback. Without a sender or
+ * a recipient, the site saves submissions and sends no email.
+ */
+export function formNotificationSettingsForSite(emailSettings: EmailSettings, siteId: string) {
+  return {
+    formNotificationFrom: emailSettings.fromEmail || emailSettings.fallbackFromEmail || undefined,
+    formNotificationTo: emailSettings.recipients.bySite[siteId] ?? emailSettings.recipients.default,
+    formNotificationSubject: emailSettings.subjects?.bySite[siteId] ?? emailSettings.subjects?.default,
+  };
+}

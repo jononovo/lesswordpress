@@ -1,10 +1,25 @@
-import { cloudflareAccountApiPath, requestCloudflareApi, type CloudflareAccountCredentials } from "./cloudflare-api-request";
+import {
+  cloudflareAccountApiPath,
+  requestCloudflareApi,
+  type CloudflareAccountCredentials,
+  type RelayedRequestBody,
+} from "./cloudflare-api-request";
 import { publishedSiteFileContentType, publishedSiteFileExtension } from "./published-site-file-content-types";
 
 export interface PublishedSiteAsset {
   /** Address on the site, starting with "/", e.g. "/images/logo.png". */
   sitePath: string;
   fileContent: Uint8Array;
+}
+
+/** Each file's Direct Upload hash and size, by its address on the site. */
+export type PublishedSiteAssetsManifest = Record<string, { hash: string; size: number }>;
+
+export interface PublishedSiteAssetsUploadSession {
+  /** Authorizes the uploads. When Cloudflare needs no files, it is the completion token itself. */
+  uploadToken: string;
+  /** The hashes of the files Cloudflare doesn't have yet, in the groups to upload them in. */
+  buckets: string[][];
 }
 
 interface PublishedSiteAssetManifestEntry {
@@ -35,22 +50,17 @@ export async function uploadPublishedSiteAssets(
   );
   const manifestEntriesByAssetHash = new Map(manifestEntries.map((manifestEntry) => [manifestEntry.assetHash, manifestEntry]));
 
-  const uploadSession = await requestCloudflareApi<{ jwt: string; buckets: string[][] }>(
+  const uploadSession = await openPublishedSiteAssetsUploadSession(
     credentials,
-    cloudflareAccountApiPath(credentials, `/workers/scripts/${publishedSiteWorkerName}/assets-upload-session`),
-    {
-      method: "POST",
-      jsonBody: {
-        manifest: Object.fromEntries(
-          manifestEntries.map((manifestEntry) => [
-            manifestEntry.publishedSiteAsset.sitePath,
-            { hash: manifestEntry.assetHash, size: manifestEntry.publishedSiteAsset.fileContent.byteLength },
-          ]),
-        ),
-      },
-    },
+    publishedSiteWorkerName,
+    Object.fromEntries(
+      manifestEntries.map((manifestEntry) => [
+        manifestEntry.publishedSiteAsset.sitePath,
+        { hash: manifestEntry.assetHash, size: manifestEntry.publishedSiteAsset.fileContent.byteLength },
+      ]),
+    ),
   );
-  if (uploadSession.buckets.length === 0) return uploadSession.jwt;
+  if (uploadSession.buckets.length === 0) return uploadSession.uploadToken;
 
   let completionToken = "";
   for (const bucketAssetHashes of uploadSession.buckets) {
@@ -66,15 +76,44 @@ export async function uploadPublishedSiteAssets(
         assetHash,
       );
     }
-    const bucketUploadResult = await requestCloudflareApi<{ jwt?: string } | null>(
-      credentials,
-      cloudflareAccountApiPath(credentials, "/workers/assets/upload?base64=true"),
-      { method: "POST", formBody: bucketUploadForm, bearerToken: uploadSession.jwt },
-    );
-    if (bucketUploadResult?.jwt) completionToken = bucketUploadResult.jwt;
+    completionToken =
+      (await uploadPublishedSiteAssetsBucket(credentials, uploadSession.uploadToken, { formBody: bucketUploadForm })) ?? completionToken;
   }
   if (!completionToken) throw new Error("Cloudflare returned no completion token after uploading the site's files");
   return completionToken;
+}
+
+/** Starts an upload of a site's files: Cloudflare compares the manifest with the files it has and answers which it needs. */
+export async function openPublishedSiteAssetsUploadSession(
+  credentials: CloudflareAccountCredentials,
+  publishedSiteWorkerName: string,
+  manifest: PublishedSiteAssetsManifest,
+): Promise<PublishedSiteAssetsUploadSession> {
+  const uploadSession = await requestCloudflareApi<{ jwt: string; buckets: string[][] }>(
+    credentials,
+    cloudflareAccountApiPath(credentials, `/workers/scripts/${publishedSiteWorkerName}/assets-upload-session`),
+    { method: "POST", jsonBody: { manifest } },
+  );
+  return { uploadToken: uploadSession.jwt, buckets: uploadSession.buckets };
+}
+
+/**
+ * Uploads one bucket: a multipart form with each file base64-encoded under
+ * its hash. The CLI builds the form itself; the builder Worker passes on
+ * the one the builder app built, unread. The last bucket answers the
+ * completion token.
+ */
+export async function uploadPublishedSiteAssetsBucket(
+  credentials: CloudflareAccountCredentials,
+  uploadToken: string,
+  bucketUpload: { formBody: FormData } | { relayedBody: RelayedRequestBody },
+): Promise<string | undefined> {
+  const bucketUploadResult = await requestCloudflareApi<{ jwt?: string } | null>(
+    credentials,
+    cloudflareAccountApiPath(credentials, "/workers/assets/upload?base64=true"),
+    { method: "POST", bearerToken: uploadToken, ...bucketUpload },
+  );
+  return bucketUploadResult?.jwt || undefined;
 }
 
 /**

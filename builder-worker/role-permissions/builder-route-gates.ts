@@ -14,7 +14,11 @@ import type { Capability } from "./role-permissions";
  * hosted status and `{ error, message }` when it fails.
  */
 
-/** Routes that don't act on one site (creating sites, members): the role must have the capability. */
+/**
+ * The role must have the capability, whatever a site's lock says: routes
+ * that don't act on one site (creating sites, members), and publishing a
+ * site's live version.
+ */
 export function requireMemberCapability(signedInMember: SignedInMember, capability: Capability): void {
   if (!hasCapability(signedInMember.role, capability)) {
     refuseBuilderRequest(403, { error: "forbidden", message: denyMessage(signedInMember.role, capability) });
