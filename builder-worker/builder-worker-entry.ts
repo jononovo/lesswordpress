@@ -5,6 +5,7 @@ import { SiteHostnameZoneNotFoundError } from "../site-publisher/published-site-
 import type { BuilderWorkerContext } from "./builder-worker-context";
 import { signInMember } from "./member-sign-in/member-sign-in";
 import { signedInMemberRoutes } from "./member-sign-in/signed-in-member-routes";
+import { memberRoutes } from "./members/member-routes";
 import { siteDomainRoutes } from "./site-domains/site-domain-routes";
 import { siteFileContentRoutes } from "./site-files/site-file-content-routes";
 import { siteFileRoutes } from "./site-files/site-file-routes";
@@ -33,7 +34,8 @@ const builderApi = new Hono<BuilderWorkerContext>()
   .route("/builder/sites", siteNewsRoutes)
   .route("/builder/sites", siteVersionRoutes)
   .route("/builder/sites", siteDraftRoutes)
-  .route("/builder/site-file-contents", siteFileContentRoutes);
+  .route("/builder/site-file-contents", siteFileContentRoutes)
+  .route("/builder/members", memberRoutes);
 
 export type BuilderApi = typeof builderApi;
 
