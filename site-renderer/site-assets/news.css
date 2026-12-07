@@ -1,0 +1,227 @@
+/* ============================================================
+   sites/_general/news.css
+   Shared decorative styling for the news system:
+     - .site-news-cards*       — output of <div data-module="news-list">
+     - .site-news-page-*       — default pages/news.html wrapper
+     - .site-article-*         — default pages/news_article_template.html
+     - .site-container         — narrow centered wrapper used by the above
+   Loaded on every site page after styles.base.css and before the
+   site's own styles.css, so any rule below can be overridden by a
+   site. Uses the standard --site-* CSS custom properties.
+   ============================================================ */
+
+.site-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 28px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ---------------- News index hero ---------------- */
+.site-news-page-hero {
+  background: var(--site-color-soft-tint, #f1f5f9);
+  padding: 72px 28px;
+  text-align: center;
+}
+.site-news-page-hero h1 {
+  margin: 0;
+  font-family: var(--site-font-heading);
+  font-weight: 700;
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  letter-spacing: -0.015em;
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+}
+
+/* ---------------- News index body (intro + list grid) ---------------- */
+.site-news-page-body { padding: 64px 0 96px; }
+.site-news-page-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 64px;
+  align-items: start;
+}
+.site-news-page-intro h2 {
+  font-family: var(--site-font-heading);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+  line-height: 1.15;
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+  margin: 0 0 20px;
+}
+.site-news-page-intro p {
+  color: var(--site-color-foreground, #0f172a);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0 0 14px;
+  max-width: 38ch;
+}
+
+@media (max-width: 880px) {
+  .site-news-page-grid { grid-template-columns: 1fr; gap: 40px; }
+  .site-news-page-intro p { max-width: none; }
+}
+
+/* ---------------- News-list module cards ---------------- */
+.site-news-cards-wrap { width: 100%; }
+.site-news-cards-heading {
+  font-family: var(--site-font-heading);
+  font-weight: 700;
+  font-size: 1.25rem;
+  margin: 0 0 16px;
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+}
+.site-news-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.site-news-card {
+  border-bottom: 1px solid var(--site-color-border, #e2e8f0);
+  padding-bottom: 28px;
+}
+.site-news-card:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.site-news-card-link {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 20px;
+  align-items: start;
+  text-decoration: none;
+  color: inherit;
+}
+.site-news-card-link:hover .site-news-card-title {
+  text-decoration-thickness: 2px;
+}
+.site-news-card-thumb {
+  display: block;
+  width: 110px;
+  height: 110px;
+  border-radius: var(--site-radius-small, 8px);
+  overflow: hidden;
+  background: var(--site-color-soft-tint, #f1f5f9);
+  flex-shrink: 0;
+}
+.site-news-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.site-news-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.site-news-card-title {
+  display: block;
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+  font-family: var(--site-font-heading);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.site-news-card-meta {
+  display: block;
+  color: var(--site-color-muted, #475569);
+  font-size: 0.85rem;
+}
+.site-news-card-desc {
+  display: block;
+  color: var(--site-color-foreground, #0f172a);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+@media (max-width: 520px) {
+  .site-news-card-link {
+    grid-template-columns: 80px 1fr;
+    gap: 14px;
+  }
+  .site-news-card-thumb { width: 80px; height: 80px; }
+  .site-news-card-title { font-size: 1.05rem; }
+}
+
+/* ---------------- Article detail wrapper ---------------- */
+.site-article { padding: 56px 0 96px; }
+.site-article-inner { max-width: 760px; }
+.site-article-back { margin: 0 0 24px; }
+.site-article-back a {
+  color: var(--site-color-muted, #475569);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.site-article-back a:hover {
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+}
+
+.site-article-header { margin-bottom: 32px; }
+.site-article-title {
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+  font-family: var(--site-font-heading);
+  font-weight: 700;
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  line-height: 1.15;
+  margin: 0 0 14px;
+}
+.site-article-meta {
+  color: var(--site-color-muted, #475569);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.site-article-body {
+  color: var(--site-color-foreground, #0f172a);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+.site-article-body h2 {
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+  font-family: var(--site-font-heading);
+  font-weight: 700;
+  font-size: 1.6rem;
+  margin: 36px 0 14px;
+}
+.site-article-body h3 {
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+  font-family: var(--site-font-heading);
+  font-weight: 700;
+  font-size: 1.25rem;
+  margin: 28px 0 10px;
+}
+.site-article-body p { margin: 0 0 16px; }
+.site-article-body ul,
+.site-article-body ol { margin: 0 0 18px 20px; padding: 0; }
+.site-article-body li { margin: 4px 0; }
+.site-article-body .news-callout {
+  border-left: 4px solid var(--site-color-primary, #0f172a);
+  background: var(--site-color-soft-tint, #f1f5f9);
+  padding: 16px 20px;
+  margin: 24px 0;
+  border-radius: 0 var(--site-radius-small, 8px) var(--site-radius-small, 8px) 0;
+  font-style: italic;
+}
+.site-article-body .news-image img {
+  border-radius: var(--site-radius-small, 8px);
+}
+
+.site-article-footer {
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--site-color-border, #e2e8f0);
+}
+.site-article-footer a {
+  color: var(--site-color-primary-dark, var(--site-color-primary, #0f172a));
+  font-weight: 600;
+  text-decoration: none;
+}
