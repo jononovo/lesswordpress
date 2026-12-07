@@ -16,3 +16,15 @@ export async function findBuilderSite(database: DrizzleD1Database, siteId: strin
     .orderBy(asc(siteDomainsTable.hostname));
   return { ...siteRecord, domains: siteDomains.map((siteDomain) => siteDomain.hostname) };
 }
+
+/** Every site, by id. */
+export async function listBuilderSites(database: DrizzleD1Database): Promise<BuilderSite[]> {
+  const [siteRecords, siteDomains] = await Promise.all([
+    database.select().from(sitesTable).orderBy(asc(sitesTable.id)),
+    database.select().from(siteDomainsTable).orderBy(asc(siteDomainsTable.hostname)),
+  ]);
+  return siteRecords.map((siteRecord) => ({
+    ...siteRecord,
+    domains: siteDomains.filter((siteDomain) => siteDomain.siteId === siteRecord.id).map((siteDomain) => siteDomain.hostname),
+  }));
+}

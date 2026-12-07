@@ -29,7 +29,7 @@ export async function uploadPublishedSiteAssets(
       return {
         publishedSiteAsset,
         base64FileContent,
-        assetHash: await hashPublishedSiteAsset(base64FileContent, publishedSiteAsset.sitePath),
+        assetHash: await hashBase64PublishedSiteAsset(base64FileContent, publishedSiteAsset.sitePath),
       };
     }),
   );
@@ -77,8 +77,17 @@ export async function uploadPublishedSiteAssets(
   return completionToken;
 }
 
+/**
+ * A file's Direct Upload hash, the same for identical files of the same
+ * kind. The builder also stores site file contents under it, so Publish can
+ * send Cloudflare a site's manifest straight from the builder's records.
+ */
+export function hashPublishedSiteAsset(fileContent: Uint8Array, sitePath: string): Promise<string> {
+  return hashBase64PublishedSiteAsset(encodeBase64(fileContent), sitePath);
+}
+
 /** First 32 hex characters of SHA-256 over the base64 content plus the extension, as Cloudflare's docs show. */
-async function hashPublishedSiteAsset(base64FileContent: string, sitePath: string): Promise<string> {
+async function hashBase64PublishedSiteAsset(base64FileContent: string, sitePath: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(base64FileContent + publishedSiteFileExtension(sitePath)),

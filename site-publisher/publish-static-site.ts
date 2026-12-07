@@ -8,6 +8,7 @@ import { uploadPublishedSiteAssets } from "./published-site-assets-upload";
 import { attachPublishedSiteDomain } from "./published-site-domain-attachment";
 import { createPublishedSiteSitemap } from "./published-site-sitemap";
 import { PUBLISHED_SITE_WORKER_WRANGLER_CONFIG } from "./published-site-worker-config";
+import { publishedSiteWorkerNameForSite } from "./published-site-worker-name";
 import {
   deployPublishedSiteWorkerVersion,
   enablePublishedSitePreviewLinks,
@@ -15,10 +16,6 @@ import {
   uploadPublishedSiteWorkerVersion,
   type PublishedSiteWorkerBinding,
 } from "./published-site-worker-versions";
-
-/** Site ids become Worker names and addresses: lowercase words joined by single dashes, as hosted LessWordPress allows. */
-const SITE_ID_RULE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SITE_ID_MAX_LENGTH = 30;
 
 /** The install's settings every published site's Worker gets. */
 export interface PublishedSiteInstallSettings {
@@ -104,15 +101,6 @@ export async function publishStaticSite(
     isLive: publication.makeLive || uploadedVersion.isLive,
     siteHostnames,
   };
-}
-
-export function publishedSiteWorkerNameForSite(siteId: string): string {
-  if (!SITE_ID_RULE.test(siteId) || siteId.length > SITE_ID_MAX_LENGTH) {
-    throw new Error(
-      `The site id "${siteId}" in config.json must be lowercase letters and digits joined by single dashes, at most ${SITE_ID_MAX_LENGTH} characters.`,
-    );
-  }
-  return `lesswordpress-site-${siteId}`;
 }
 
 /** The bindings `published-site-worker/` reads, with the install's settings and the site's identity. */

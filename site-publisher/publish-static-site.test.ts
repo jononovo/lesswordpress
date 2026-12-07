@@ -1,12 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeCloudflareApi, testCredentials, type RecordedCloudflareApiCall } from "./fake-cloudflare-api-for-tests";
-import {
-  publishStaticSite,
-  publishedSiteWorkerBindings,
-  publishedSiteWorkerNameForSite,
-  type StaticSitePublication,
-} from "./publish-static-site";
+import { publishStaticSite, publishedSiteWorkerBindings, type StaticSitePublication } from "./publish-static-site";
 import { PUBLISHED_SITE_WORKER_WRANGLER_CONFIG } from "./published-site-worker-config";
+import { publishedSiteWorkerNameForSite } from "./published-site-worker-name";
 import { createPublishedSiteSitemap } from "./published-site-sitemap";
 
 afterEach(() => {

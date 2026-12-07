@@ -28,7 +28,7 @@ export async function requestCloudflareApi<Result>(
   credentials: CloudflareAccountCredentials,
   apiPath: string,
   apiRequest: {
-    method: "GET" | "POST" | "PUT";
+    method: "GET" | "POST" | "PUT" | "DELETE";
     jsonBody?: unknown;
     formBody?: FormData;
     extraHeaders?: Record<string, string>;
