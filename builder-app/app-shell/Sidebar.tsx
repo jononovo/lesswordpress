@@ -1,4 +1,4 @@
-import { BookOpen, Building2, ExternalLink, LayoutDashboard, PanelLeft, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ExternalLink, LayoutDashboard, PanelLeft, Users, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { mergeClassNames } from "../builder-ui/class-names";
@@ -11,7 +11,11 @@ interface SidebarLink {
 }
 
 type SidebarMode =
-  | { kind: "root" }
+  | {
+      kind: "root";
+      /** Members: for people who may manage them. */
+      showMembers: boolean;
+    }
   | {
       kind: "site";
       siteId: string;
@@ -25,9 +29,10 @@ const COLLAPSED_STORAGE_KEY = "builder.sidebar.collapsed";
 /** This LessWordPress's documentation, which its repository keeps. */
 const DOCUMENTATION_ADDRESS = "https://github.com/jononovo/lesswordpress/blob/main/docs/pages/index.md";
 
-function rootNavLinks(): SidebarLink[] {
+function rootNavLinks(showMembers: boolean): SidebarLink[] {
   return [
     { href: "/dashboard", label: "Sites", icon: Building2 },
+    ...(showMembers ? [{ href: "/members", label: "Members", icon: Users }] : []),
     { href: DOCUMENTATION_ADDRESS, label: "Documentation", icon: BookOpen, external: true },
   ];
 }
@@ -86,7 +91,7 @@ export function Sidebar({ mode }: { mode: SidebarMode }) {
     }
   };
 
-  const links = mode.kind === "root" ? rootNavLinks() : siteNavLinks(mode.siteId, mode.liveSiteAddress);
+  const links = mode.kind === "root" ? rootNavLinks(mode.showMembers) : siteNavLinks(mode.siteId, mode.liveSiteAddress);
 
   return (
     <>
