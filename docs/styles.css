@@ -1,0 +1,46 @@
+/* LessWordPress Docs: the two-column docs layout, and what the shared styles.base.css doesn't cover. */
+
+/* Text and heading colour and weight inside the page. */
+.site-shell { color: var(--site-color-foreground); }
+h1, h2 { font-weight: 700; }
+h3, h4 { font-weight: 600; }
+
+.site-brand { display: inline-flex; align-items: center; gap: 8px; }
+.site-brand img { display: block; }
+.site-footer { background: var(--site-color-soft-tint); }
+.site-header-inner, .site-footer-inner { max-width: 1200px; }
+
+/* Menu on the left, page on the right. */
+.site-main > .docs-layout { max-width: 1200px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 48px; padding-top: 36px; padding-bottom: 64px; }
+.docs-sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow-y: auto; padding-right: 8px; }
+.docs-content { min-width: 0; max-width: 760px; line-height: 1.65; }
+.docs-content h1 { font-size: var(--site-font-size-h1); margin: 0 0 0.6em; }
+.docs-content h2 { font-size: 1.45rem; margin: 1.8em 0 0.5em; }
+.docs-content h3 { font-size: 1.15rem; margin: 1.4em 0 0.4em; }
+
+/* Code, tables, lists and screenshots. */
+.docs-content code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: #f5f5f4; padding: 1px 5px; border-radius: 4px; }
+.docs-content pre { background: #1c1917; color: #f5f5f4; padding: 16px 18px; border-radius: var(--site-radius-small); overflow-x: auto; margin: 0 0 18px; line-height: 1.5; }
+.docs-content pre code { background: none; padding: 0; color: inherit; font-size: 0.85rem; }
+.docs-content ul { list-style: disc; margin: 0 0 18px 22px; padding: 0; }
+.docs-content ol { list-style: decimal; margin: 0 0 18px 22px; padding: 0; }
+.docs-content li { margin: 4px 0; }
+.docs-content li > ul, .docs-content li > ol { margin: 4px 0 4px 22px; }
+.docs-content ul ul { list-style: circle; }
+.docs-content table { width: 100%; border-collapse: collapse; margin: 0 0 20px; font-size: 0.93rem; display: block; overflow-x: auto; }
+.docs-content th, .docs-content td { text-align: left; vertical-align: top; padding: 8px 12px; border: 1px solid var(--site-color-border); }
+.docs-content th { background: #fafaf9; font-weight: 600; }
+.docs-content img { max-width: 100%; height: auto; border: 1px solid var(--site-color-border); border-radius: var(--site-radius-small); }
+.docs-content hr { border: 0; border-top: 1px solid var(--site-color-border); margin: 36px 0; }
+.docs-content blockquote { margin: 0 0 18px; padding: 10px 16px; border-left: 4px solid var(--site-color-highlight, #f59e0b); background: #fffbeb; font-style: normal; }
+.docs-content blockquote > :last-child { margin-bottom: 0; }
+
+/* Phones: menu above the page, header menu under the logo. */
+@media (max-width: 860px) {
+  .site-main > .docs-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 20px; }
+  .docs-sidebar { position: static; max-height: none; padding: 12px; border: 1px solid var(--site-color-border); border-radius: var(--site-radius-default); }
+}
+@media (max-width: 640px) {
+  .site-header-inner { flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+  .site-nav { gap: 8px 16px; font-size: 0.92rem; }
+}
