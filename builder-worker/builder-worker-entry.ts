@@ -10,6 +10,8 @@ import { siteFileContentRoutes } from "./site-files/site-file-content-routes";
 import { siteFileRoutes } from "./site-files/site-file-routes";
 import { siteImageRoutes } from "./site-images/site-image-routes";
 import { siteNewsRoutes } from "./site-news/site-news-routes";
+import { siteDraftRoutes } from "./site-versions/site-draft-routes";
+import { siteVersionRoutes } from "./site-versions/site-version-routes";
 import { siteRoutes } from "./sites/site-routes";
 
 const builderApi = new Hono<BuilderWorkerContext>()
@@ -29,6 +31,8 @@ const builderApi = new Hono<BuilderWorkerContext>()
   .route("/builder/sites", siteFileRoutes)
   .route("/builder/sites", siteImageRoutes)
   .route("/builder/sites", siteNewsRoutes)
+  .route("/builder/sites", siteVersionRoutes)
+  .route("/builder/sites", siteDraftRoutes)
   .route("/builder/site-file-contents", siteFileContentRoutes);
 
 export type BuilderApi = typeof builderApi;
