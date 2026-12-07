@@ -1,5 +1,8 @@
+import { drizzle } from "drizzle-orm/d1";
 import { getPlatformProxy } from "wrangler";
 import { applyDatabaseMigrations } from "../database/database-migrations-for-tests";
+import { usersTable, type MemberRole } from "../database/users-table";
+import builderApi from "./builder-worker-entry";
 
 /** Every setting the builder reads, empty unless a test sets it, so a local .dev.vars can't change a test. */
 const BUILDER_SETTINGS_FOR_TESTS = {
@@ -33,5 +36,24 @@ export async function startBuilderPlatformForTests() {
       siteFiles.put(key, value instanceof ReadableStream ? await new Response(value).arrayBuffer() : value, options),
   } as unknown as R2Bucket;
   const builderWorkerEnv: BuilderWorkerEnv = { ...platformProxy.env, ...BUILDER_SETTINGS_FOR_TESTS, SITE_FILES: siteFilesForTests };
-  return { builderWorkerEnv, dispose: () => platformProxy.dispose() };
+  const database = drizzle(builderWorkerEnv.DB);
+
+  return {
+    builderWorkerEnv,
+    database,
+    async addMember(memberEmail: string, role: MemberRole) {
+      await database.insert(usersTable).values({ email: memberEmail, role });
+    },
+    /** Calls the builder API as a member, signed in the way local development signs in. */
+    requestAs(memberEmail: string, apiPath: string, requestInit?: RequestInit, envOverrides: Partial<BuilderWorkerEnv> = {}) {
+      return builderApi.request(apiPath, requestInit, {
+        ...builderWorkerEnv,
+        LOCAL_DEVELOPMENT_MEMBER_EMAIL: memberEmail,
+        ...envOverrides,
+      });
+    },
+    dispose: () => platformProxy.dispose(),
+  };
 }
+
+export type BuilderPlatformForTests = Awaited<ReturnType<typeof startBuilderPlatformForTests>>;
