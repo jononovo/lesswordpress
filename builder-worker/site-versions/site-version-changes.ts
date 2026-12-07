@@ -3,14 +3,12 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { siteVersionFilesTable } from "../../database/site-version-files-table";
 import { sitesTable } from "../../database/sites-table";
 import { auditLogEntryStatement } from "../audit-log/audit-log-entries";
-import { refuseBuilderRequest } from "../builder-route-refusal";
 import type { SignedInMember } from "../builder-worker-context";
 import type { BuilderSite } from "../sites/site-records";
 import {
   copySiteVersionStatements,
   createSiteVersionStatements,
   deleteSiteVersionStatement,
-  findSiteVersion,
   makeSiteVersionId,
   type SiteVersionFile,
 } from "./site-version-records";
@@ -42,9 +40,10 @@ export async function backupLiveVersion(database: DrizzleD1Database, site: Build
 }
 
 /**
- * Restore: an older version goes live again, as a new `restore` version
- * copied from it (one INSERT … SELECT), so the older one stays as it was.
- * The open draft, built on the version being replaced, is discarded.
+ * Restore: one of the site's versions (checked by the route) goes live
+ * again, as a new `restore` version copied from it (one INSERT … SELECT),
+ * so the older one stays as it was. The open draft, built on the version
+ * being replaced, is discarded.
  */
 export async function restoreSiteVersion(
   database: DrizzleD1Database,
@@ -52,9 +51,6 @@ export async function restoreSiteVersion(
   restoredVersionId: string,
   signedInMember: SignedInMember,
 ): Promise<string> {
-  if (!(await findSiteVersion(database, site.id, restoredVersionId))) {
-    refuseBuilderRequest(400, { error: `Version "${restoredVersionId}" does not exist` });
-  }
   const liveVersionId = makeSiteVersionId();
   await database.batch([
     ...copySiteVersionStatements(database, {

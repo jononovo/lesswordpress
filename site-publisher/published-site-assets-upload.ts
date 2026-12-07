@@ -4,7 +4,8 @@ import {
   type CloudflareAccountCredentials,
   type RelayedRequestBody,
 } from "./cloudflare-api-request";
-import { publishedSiteFileContentType, publishedSiteFileExtension } from "./published-site-file-content-types";
+import { publishedSiteFileContentType } from "./published-site-file-content-types";
+import { hashSiteFileContent, publishedSiteAssetHash } from "./site-file-content-hashes";
 
 export interface PublishedSiteAsset {
   /** Address on the site, starting with "/", e.g. "/images/logo.png". */
@@ -24,7 +25,6 @@ export interface PublishedSiteAssetsUploadSession {
 
 interface PublishedSiteAssetManifestEntry {
   publishedSiteAsset: PublishedSiteAsset;
-  base64FileContent: string;
   assetHash: string;
 }
 
@@ -39,14 +39,10 @@ export async function uploadPublishedSiteAssets(
   publishedSiteAssets: PublishedSiteAsset[],
 ): Promise<string> {
   const manifestEntries = await Promise.all(
-    publishedSiteAssets.map(async (publishedSiteAsset): Promise<PublishedSiteAssetManifestEntry> => {
-      const base64FileContent = encodeBase64(publishedSiteAsset.fileContent);
-      return {
-        publishedSiteAsset,
-        base64FileContent,
-        assetHash: await hashBase64PublishedSiteAsset(base64FileContent, publishedSiteAsset.sitePath),
-      };
-    }),
+    publishedSiteAssets.map(async (publishedSiteAsset): Promise<PublishedSiteAssetManifestEntry> => ({
+      publishedSiteAsset,
+      assetHash: await publishedSiteAssetHash(await hashSiteFileContent(publishedSiteAsset.fileContent), publishedSiteAsset.sitePath),
+    })),
   );
   const manifestEntriesByAssetHash = new Map(manifestEntries.map((manifestEntry) => [manifestEntry.assetHash, manifestEntry]));
 
@@ -70,7 +66,7 @@ export async function uploadPublishedSiteAssets(
       if (!manifestEntry) throw new Error(`Cloudflare asked for a file that isn't in this site (${assetHash})`);
       bucketUploadForm.append(
         assetHash,
-        new File([manifestEntry.base64FileContent], assetHash, {
+        new File([encodeBase64(manifestEntry.publishedSiteAsset.fileContent)], assetHash, {
           type: publishedSiteFileContentType(manifestEntry.publishedSiteAsset.sitePath),
         }),
         assetHash,
@@ -114,27 +110,6 @@ export async function uploadPublishedSiteAssetsBucket(
     { method: "POST", bearerToken: uploadToken, ...bucketUpload },
   );
   return bucketUploadResult?.jwt || undefined;
-}
-
-/**
- * A file's Direct Upload hash, the same for identical files of the same
- * kind. The builder also stores site file contents under it, so Publish can
- * send Cloudflare a site's manifest straight from the builder's records.
- */
-export function hashPublishedSiteAsset(fileContent: Uint8Array, sitePath: string): Promise<string> {
-  return hashBase64PublishedSiteAsset(encodeBase64(fileContent), sitePath);
-}
-
-/** First 32 hex characters of SHA-256 over the base64 content plus the extension, as Cloudflare's docs show. */
-async function hashBase64PublishedSiteAsset(base64FileContent: string, sitePath: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(base64FileContent + publishedSiteFileExtension(sitePath)),
-  );
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("")
-    .slice(0, 32);
 }
 
 function encodeBase64(fileContent: Uint8Array): string {

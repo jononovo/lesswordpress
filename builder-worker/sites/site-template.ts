@@ -1,5 +1,5 @@
 import { DEFAULT_SITE_TEMPLATE_FILES } from "../../site-templates/default-site-template";
-import { hashPublishedSiteAsset } from "../../site-publisher/published-site-assets-upload";
+import { hashSiteFileContent } from "../../site-publisher/site-file-content-hashes";
 import type { SiteVersionFile } from "../site-versions/site-version-records";
 
 export interface SiteFileWithContent extends SiteVersionFile {
@@ -17,7 +17,7 @@ export async function defaultSiteTemplateFilesForSite(newSite: { id: string; dis
   return Promise.all(
     Object.entries(DEFAULT_SITE_TEMPLATE_FILES).map(async ([filePath, templateFileText]) => {
       const fileContent = textEncoder.encode(filePath === "config.json" ? siteConfigForSite(templateFileText, newSite) : templateFileText);
-      return { filePath, contentHash: await hashPublishedSiteAsset(fileContent, filePath), size: fileContent.byteLength, fileContent };
+      return { filePath, contentHash: await hashSiteFileContent(fileContent), size: fileContent.byteLength, fileContent };
     }),
   );
 }

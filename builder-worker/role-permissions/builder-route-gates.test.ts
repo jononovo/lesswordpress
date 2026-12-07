@@ -36,7 +36,7 @@ beforeAll(async () => {
         versionId: liveVersion,
         kind: "template",
         createdBy: admin.email,
-        files: [{ filePath: "pages/news/existing.md", contentHash: "a".repeat(32), size: 10 }],
+        files: [{ filePath: "pages/news/existing.md", contentHash: "a".repeat(64), size: 10 }],
       }),
     ]);
   }

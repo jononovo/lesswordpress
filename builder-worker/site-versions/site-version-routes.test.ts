@@ -1,7 +1,7 @@
 import { desc } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { auditLogTable } from "../../database/audit-log-table";
-import { hashPublishedSiteAsset } from "../../site-publisher/published-site-assets-upload";
+import { hashSiteFileContent } from "../../site-publisher/site-file-content-hashes";
 import { DEFAULT_SITE_TEMPLATE_FILES } from "../../site-templates/default-site-template";
 import { startBuilderPlatformForTests, type BuilderPlatformForTests } from "../builder-platform-for-tests";
 import { listSiteVersionFiles } from "../site-files/site-version-file-records";
@@ -22,7 +22,7 @@ beforeAll(async () => {
 afterAll(() => builderPlatform.dispose());
 
 async function saveIntoDraft(siteId: string, filePath: string, fileText: string): Promise<string> {
-  const response = await builderPlatform.putFileAs(EDITOR, `/api/builder/sites/${siteId}/files/${filePath}`, filePath, fileText);
+  const response = await builderPlatform.putFileAs(EDITOR, `/api/builder/sites/${siteId}/files/${filePath}`, fileText);
   return (await response.json<{ draftVersion: string }>()).draftVersion;
 }
 
@@ -123,7 +123,7 @@ describe("versions", () => {
     const { liveVersion } = await builderPlatform.createSiteAs(ADMIN, "restore-rules");
     const restoreVersion = (memberEmail: string, versionId: string) =>
       builderPlatform.requestAs(memberEmail, `/api/builder/sites/restore-rules/versions/${versionId}/restore`, { method: "POST" });
-    expect((await restoreVersion(EDITOR, "version-not-here")).status).toBe(400);
+    expect((await restoreVersion(EDITOR, "version-not-here")).status).toBe(404);
     expect((await restoreVersion(NEWS_CONTRIBUTOR, liveVersion)).status).toBe(403);
     await builderPlatform.requestAs(ADMIN, "/api/builder/sites/restore-rules/lock", { method: "POST" });
     expect((await restoreVersion(ADMIN, liveVersion)).status).toBe(423);
@@ -133,7 +133,7 @@ describe("versions", () => {
     await builderPlatform.createSiteAs(ADMIN, "upload-site");
     const openDraft = await saveIntoDraft("upload-site", "pages/index.html", "<h1>Draft</h1>");
     const homePage = new TextEncoder().encode("<h1>Uploaded</h1>");
-    const contentHash = await hashPublishedSiteAsset(homePage, "pages/index.html");
+    const contentHash = await hashSiteFileContent(homePage);
     await builderPlatform.requestAs(ADMIN, `/api/builder/site-file-contents/${contentHash}`, {
       method: "PUT",
       headers: { "content-length": String(homePage.byteLength) },

@@ -19,7 +19,7 @@ beforeAll(async () => {
 afterAll(() => builderPlatform.dispose());
 
 function uploadImage(memberEmail: string, siteId: string, imageName: string, imageBytes = PNG_BYTES, contentType = "image/png") {
-  return builderPlatform.putFileAs(memberEmail, `/api/builder/sites/${siteId}/images/${imageName}`, `images/${imageName}`, imageBytes, {
+  return builderPlatform.putFileAs(memberEmail, `/api/builder/sites/${siteId}/images/${imageName}`, imageBytes, {
     "content-type": contentType,
   });
 }
@@ -34,7 +34,7 @@ describe("a site's images", () => {
     const { draftVersion } = await response.json<{ path: string; draftVersion: string }>();
     const listResponse = await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/sites/images-site/images");
     expect(await listResponse.json()).toEqual({
-      items: [{ path: "logo.png", size: PNG_BYTES.byteLength, contentHash: expect.stringMatching(/^[0-9a-f]{32}$/), contentType: "image/png" }],
+      items: [{ path: "logo.png", size: PNG_BYTES.byteLength, contentHash: expect.stringMatching(/^[0-9a-f]{64}$/), contentType: "image/png" }],
     });
     expect(await findSiteVersionFile(builderPlatform.database, draftVersion, "images/logo.png")).toBeDefined();
   });

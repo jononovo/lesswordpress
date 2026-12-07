@@ -2,9 +2,12 @@ import { drizzle } from "drizzle-orm/d1";
 import { getPlatformProxy } from "wrangler";
 import { applyDatabaseMigrations } from "../database/database-migrations-for-tests";
 import { usersTable, type MemberRole } from "../database/users-table";
-import { hashPublishedSiteAsset } from "../site-publisher/published-site-assets-upload";
+import { hashSiteFileContent } from "../site-publisher/site-file-content-hashes";
 import builderApi from "./builder-worker-entry";
 import { findBuilderSite, type BuilderSite } from "./sites/site-records";
+
+/** Where `builderApi.request` sends requests in tests, so the builder app's own origin. */
+const BUILDER_ORIGIN_FOR_TESTS = "http://localhost";
 
 /** Every setting the builder reads, empty unless a test sets it, so a local .dev.vars can't change a test. */
 const BUILDER_SETTINGS_FOR_TESTS = {
@@ -40,9 +43,14 @@ export async function startBuilderPlatformForTests() {
   const builderWorkerEnv: BuilderWorkerEnv = { ...platformProxy.env, ...BUILDER_SETTINGS_FOR_TESTS, SITE_FILES: siteFilesForTests };
   const database = drizzle(builderWorkerEnv.DB);
 
-  /** Calls the builder API as a member, signed in the way local development signs in. */
-  function requestAs(memberEmail: string, apiPath: string, requestInit?: RequestInit, envOverrides: Partial<BuilderWorkerEnv> = {}) {
-    return builderApi.request(apiPath, requestInit, {
+  /**
+   * Calls the builder API as a member, signed in the way local development
+   * signs in, from the builder's own origin as the builder app does.
+   */
+  function requestAs(memberEmail: string, apiPath: string, requestInit: RequestInit = {}, envOverrides: Partial<BuilderWorkerEnv> = {}) {
+    const requestHeaders = new Headers(requestInit.headers);
+    if (!requestHeaders.has("origin")) requestHeaders.set("origin", BUILDER_ORIGIN_FOR_TESTS);
+    return builderApi.request(apiPath, { ...requestInit, headers: requestHeaders }, {
       ...builderWorkerEnv,
       LOCAL_DEVELOPMENT_MEMBER_EMAIL: memberEmail,
       ...envOverrides,
@@ -65,13 +73,13 @@ export async function startBuilderPlatformForTests() {
       });
     },
     /** Sends a file's bytes as the builder app does: with its content hash and Content-Length. */
-    async putFileAs(memberEmail: string, apiPath: string, filePath: string, fileContent: string | Uint8Array, extraHeaders: Record<string, string> = {}) {
+    async putFileAs(memberEmail: string, apiPath: string, fileContent: string | Uint8Array, extraHeaders: Record<string, string> = {}) {
       const fileBytes = typeof fileContent === "string" ? new TextEncoder().encode(fileContent) : fileContent;
       return requestAs(memberEmail, apiPath, {
         method: "PUT",
         headers: {
           "content-length": String(fileBytes.byteLength),
-          "x-content-hash": await hashPublishedSiteAsset(fileBytes, filePath),
+          "x-content-hash": await hashSiteFileContent(fileBytes),
           ...extraHeaders,
         },
         body: fileBytes,

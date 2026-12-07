@@ -31,13 +31,10 @@ export type EmailSettings = z.infer<typeof emailSettingsSchema>;
 /** What the settings start as: nobody gets emails until an admin adds an address. */
 const INITIAL_EMAIL_SETTINGS: EmailSettings = { recipients: { bySite: {} } };
 
-/** The settings, created empty on first read as hosted LessWordPress does. Invalid stored JSON throws rather than being replaced. */
+/** The settings; empty until an admin first saves them. Invalid stored JSON throws rather than being replaced. */
 export async function loadEmailSettings(siteFiles: R2Bucket): Promise<EmailSettings> {
   const storedSettings = await siteFiles.get(EMAIL_SETTINGS_PATH);
-  if (!storedSettings) {
-    await saveEmailSettings(siteFiles, INITIAL_EMAIL_SETTINGS);
-    return INITIAL_EMAIL_SETTINGS;
-  }
+  if (!storedSettings) return INITIAL_EMAIL_SETTINGS;
   return emailSettingsSchema.parse(JSON.parse(await storedSettings.text()));
 }
 

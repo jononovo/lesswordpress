@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { ARTICLE_SLUG_MAX_LENGTH, isValidArticleSlug } from "../../site-renderer/news/article-slug";
 import { NEWS_ARTICLES_FOLDER } from "../../site-renderer/news/news-articles";
-import { hashPublishedSiteAsset } from "../../site-publisher/published-site-assets-upload";
+import { hashSiteFileContent } from "../../site-publisher/site-file-content-hashes";
 import { auditLogEntryStatement } from "../audit-log/audit-log-entries";
 import { refuseBuilderRequest } from "../builder-route-refusal";
 import { refuseInvalidBuilderRequest } from "../builder-request-validation";
@@ -59,7 +59,7 @@ export const siteNewsRoutes = new Hono<BuilderWorkerContext>()
       }
 
       const starterArticle = new TextEncoder().encode(starterArticleText(title));
-      const contentHash = await hashPublishedSiteAsset(starterArticle, articlePath);
+      const contentHash = await hashSiteFileContent(starterArticle);
       await storeSiteFileContent(c.env.SITE_FILES, contentHash, starterArticle);
       const writeTarget = await findSiteWriteTarget(database, site, c.var.signedInMember);
       await database.batch([

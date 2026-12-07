@@ -63,7 +63,12 @@ export const siteFileRoutes = new Hono<BuilderWorkerContext>()
       const siteFile = await findSiteVersionFile(database, await readVersionId(database, site, c.req.valid("query").version), filePath);
       const fileContent = siteFile && (await readSiteFileContent(c.env.SITE_FILES, siteFile.contentHash));
       if (!fileContent) refuseBuilderRequest(404, { error: "Not found" });
-      return c.body(fileContent.body, 200, { "Content-Type": publishedSiteFileContentType(filePath) });
+      return c.body(fileContent.body, 200, {
+        "Content-Type": publishedSiteFileContentType(filePath),
+        // A site's HTML or SVG opened from here never runs its scripts with the builder's sign-in.
+        "Content-Security-Policy": "sandbox",
+        "X-Content-Type-Options": "nosniff",
+      });
     },
   )
   // Save: the file's bytes as the body, up to 2 MB for text and 15 MB for anything else.

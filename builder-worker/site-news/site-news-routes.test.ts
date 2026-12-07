@@ -37,7 +37,7 @@ describe("a site's news", () => {
     const response = await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/sites/news-list/news");
     const { items } = await response.json<{ items: { slug: string; path: string }[] }>();
     expect(items.map((article) => article.slug)).toEqual(["example-update", "fresh", "welcome"]);
-    expect(items[1]).toMatchObject({ path: "pages/news/fresh.md", contentHash: expect.stringMatching(/^[0-9a-f]{32}$/) });
+    expect(items[1]).toMatchObject({ path: "pages/news/fresh.md", contentHash: expect.stringMatching(/^[0-9a-f]{64}$/) });
   });
 
   it("never replaces an article, takes new ones on a locked site, and checks the slug", async () => {

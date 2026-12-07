@@ -21,7 +21,7 @@ beforeAll(async () => {
 afterAll(() => builderPlatform.dispose());
 
 function saveFile(memberEmail: string, siteId: string, filePath: string, fileText: string) {
-  return builderPlatform.putFileAs(memberEmail, `/api/builder/sites/${siteId}/files/${filePath}`, filePath, fileText);
+  return builderPlatform.putFileAs(memberEmail, `/api/builder/sites/${siteId}/files/${filePath}`, fileText);
 }
 
 async function readFileText(siteId: string, filePath: string, versionId?: string) {
@@ -45,7 +45,7 @@ describe("a site's files", () => {
     expect(items.find((item) => item.path === "pages/index.html")).toEqual({
       path: "pages/index.html",
       size: new TextEncoder().encode(DEFAULT_SITE_TEMPLATE_FILES["pages/index.html"]).byteLength,
-      contentHash: expect.stringMatching(/^[0-9a-f]{32}$/),
+      contentHash: expect.stringMatching(/^[0-9a-f]{64}$/),
       ext: "html",
     });
   });
@@ -54,6 +54,7 @@ describe("a site's files", () => {
     await builderPlatform.createSiteAs(ADMIN, "files-read");
     const response = await builderPlatform.requestAs(EDITOR, "/api/builder/sites/files-read/files/pages/index.html");
     expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("content-security-policy")).toBe("sandbox");
     expect(await response.text()).toBe(DEFAULT_SITE_TEMPLATE_FILES["pages/index.html"]);
     expect(await readFileText("files-read", "pages/missing.html")).toBe(404);
     expect(await readFileText("files-read", "pages/script.php")).toBe(400);
@@ -129,10 +130,20 @@ describe("saving a file", () => {
     expect(withoutHash.status).toBe(400);
     const withoutLength = await builderPlatform.requestAs(EDITOR, "/api/builder/sites/save-headers/files/pages/a.html", {
       method: "PUT",
-      headers: { "x-content-hash": "a".repeat(32) },
+      headers: { "x-content-hash": "a".repeat(64) },
       body: "abc",
     });
     expect(withoutLength.status).toBe(411);
+  });
+
+  it("refuses bytes that don't match their content hash, and saves nothing", async () => {
+    await builderPlatform.createSiteAs(ADMIN, "save-hash-check");
+    const response = await builderPlatform.putFileAs(EDITOR, "/api/builder/sites/save-hash-check/files/pages/a.html", "<h1>Sent</h1>", {
+      "x-content-hash": "a".repeat(64),
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "The file's content doesn't match its content hash." });
+    expect(await readFileText("save-hash-check", "pages/a.html")).toBe(404);
   });
 });
 

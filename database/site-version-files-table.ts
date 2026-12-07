@@ -14,7 +14,7 @@ export const siteVersionFilesTable = sqliteTable(
       .references(() => siteVersionsTable.id, { onDelete: "cascade" }),
     /** Path in the site folder, e.g. `pages/index.html`. */
     filePath: text("file_path").notNull(),
-    /** Cloudflare's Direct Upload asset hash (`site-publisher/published-site-assets-upload.ts`). */
+    /** SHA-256 of the content, its key in R2 (`site-publisher/site-file-content-hashes.ts`). */
     contentHash: text("content_hash").notNull(),
     /** Bytes. */
     size: integer("size").notNull(),

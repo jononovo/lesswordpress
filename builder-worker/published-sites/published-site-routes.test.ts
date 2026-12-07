@@ -144,7 +144,7 @@ describe("publishing a site from the builder", () => {
 
   it("puts only the live version online", async () => {
     await builderPlatform.createSiteAs(ADMIN, "draft-online");
-    const saveResponse = await builderPlatform.putFileAs(EDITOR, "/api/builder/sites/draft-online/files/pages/index.html", "pages/index.html", "<h1>Draft</h1>");
+    const saveResponse = await builderPlatform.putFileAs(EDITOR, "/api/builder/sites/draft-online/files/pages/index.html", "<h1>Draft</h1>");
     const { draftVersion } = await saveResponse.json<{ draftVersion: string }>();
     fakeCloudflareApi(answerForAccount(true));
     const response = await publishRequest(EDITOR, "draft-online", "versions", sendJson({ siteVersion: draftVersion, assetsCompletionToken: "t", makeLive: true }));
@@ -153,7 +153,7 @@ describe("publishing a site from the builder", () => {
 
   it("shares a preview of the draft without putting it online", async () => {
     await builderPlatform.createSiteAs(ADMIN, "preview-site");
-    const saveResponse = await builderPlatform.putFileAs(EDITOR, "/api/builder/sites/preview-site/files/pages/index.html", "pages/index.html", "<h1>Draft</h1>");
+    const saveResponse = await builderPlatform.putFileAs(EDITOR, "/api/builder/sites/preview-site/files/pages/index.html", "<h1>Draft</h1>");
     const { draftVersion } = await saveResponse.json<{ draftVersion: string }>();
     const recordedCalls = fakeCloudflareApi(answerForAccount(true));
 

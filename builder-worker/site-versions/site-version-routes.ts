@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { refuseInvalidBuilderRequest } from "../builder-request-validation";
 import type { BuilderWorkerContext } from "../builder-worker-context";
-import { requireBuilderSite, requireSiteCapability, requireWritableSite } from "../role-permissions/builder-route-gates";
+import { requireBuilderSite, requireSiteCapability, requireSiteVersion, requireWritableSite } from "../role-permissions/builder-route-gates";
 import { uploadedSiteFilesSchema } from "../site-files/uploaded-site-files";
 import { siteRouteParamsSchema } from "../sites/site-ids";
 import { backupLiveVersion, createUploadedSiteVersion, restoreSiteVersion } from "./site-version-changes";
@@ -48,6 +48,7 @@ export const siteVersionRoutes = new Hono<BuilderWorkerContext>()
       const site = await requireBuilderSite(database, siteId);
       await requireWritableSite(database, c.var.signedInMember, site);
       requireSiteCapability(c.var.signedInMember, site, "version.restore");
+      await requireSiteVersion(database, site, versionId);
       return c.json({ ok: true, liveVersion: await restoreSiteVersion(database, site, versionId, c.var.signedInMember) });
     },
   )

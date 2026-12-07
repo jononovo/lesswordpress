@@ -28,8 +28,8 @@ beforeAll(async () => {
 
 afterAll(() => builderPlatform.dispose());
 
-const homePage = { filePath: "pages/index.html", contentHash: "a".repeat(32), size: 120 };
-const styles = { filePath: "styles.css", contentHash: "b".repeat(32), size: 40 };
+const homePage = { filePath: "pages/index.html", contentHash: "a".repeat(64), size: 120 };
+const styles = { filePath: "styles.css", contentHash: "b".repeat(64), size: 40 };
 
 async function createSiteWithVersion(siteId: string) {
   const versionId = makeSiteVersionId();
@@ -74,7 +74,7 @@ describe("site versions in D1", () => {
   it("saves, moves and deletes a file in one version without touching the others", async () => {
     const templateVersionId = await createSiteWithVersion("versions-files");
     const draftVersionId = makeSiteVersionId();
-    const changedHomePage = { ...homePage, contentHash: "c".repeat(32), size: 99 };
+    const changedHomePage = { ...homePage, contentHash: "c".repeat(64), size: 99 };
 
     await database.batch([
       ...copySiteVersionStatements(database, {
@@ -100,8 +100,8 @@ describe("site versions in D1", () => {
 
   it("lists a folder's files at any depth, minding case", async () => {
     const templateVersionId = await createSiteWithVersion("versions-folder");
-    const logo = { filePath: "images/logo.png", contentHash: "d".repeat(32), size: 4 };
-    const cover = { filePath: "images/news/cover.png", contentHash: "e".repeat(32), size: 4 };
+    const logo = { filePath: "images/logo.png", contentHash: "d".repeat(64), size: 4 };
+    const cover = { filePath: "images/news/cover.png", contentHash: "e".repeat(64), size: 4 };
     await database.batch([
       saveSiteVersionFileStatement(database, templateVersionId, logo),
       saveSiteVersionFileStatement(database, templateVersionId, cover),

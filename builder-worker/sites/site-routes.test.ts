@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { auditLogTable } from "../../database/audit-log-table";
 import { submissionsTable } from "../../database/submissions-table";
 import { fakeCloudflareApi, testCredentials } from "../../site-publisher/fake-cloudflare-api-for-tests";
-import { hashPublishedSiteAsset } from "../../site-publisher/published-site-assets-upload";
+import { hashSiteFileContent } from "../../site-publisher/site-file-content-hashes";
 import { startBuilderPlatformForTests, type BuilderPlatformForTests } from "../builder-platform-for-tests";
 import { readSiteFileContent } from "../site-files/site-file-contents";
 import { listSiteVersionFiles } from "../site-files/site-version-file-records";
@@ -47,7 +47,7 @@ async function latestAuditEntry() {
 /** Uploads a file's content as the browser does before an import, and lists it. */
 async function uploadSiteFileContent(memberEmail: string, filePath: string, fileText: string) {
   const fileContent = new TextEncoder().encode(fileText);
-  const contentHash = await hashPublishedSiteAsset(fileContent, filePath);
+  const contentHash = await hashSiteFileContent(fileContent);
   const response = await builderPlatform.requestAs(memberEmail, `/api/builder/site-file-contents/${contentHash}`, {
     method: "PUT",
     headers: { "content-length": String(fileContent.byteLength) },
@@ -73,7 +73,7 @@ describe("creating a site from the template", () => {
     const configContent = await readSiteFileContent(builderPlatform.builderWorkerEnv.SITE_FILES, configFile.contentHash);
     const configBytes = new Uint8Array(await configContent!.arrayBuffer());
     expect(JSON.parse(new TextDecoder().decode(configBytes))).toMatchObject({ id: "new-school", displayName: "New School" });
-    expect(configFile.contentHash).toBe(await hashPublishedSiteAsset(configBytes, "config.json"));
+    expect(configFile.contentHash).toBe(await hashSiteFileContent(configBytes));
 
     expect(await latestAuditEntry()).toMatchObject({
       actorEmail: ADMIN,
@@ -158,6 +158,16 @@ describe("locking a site", () => {
     const unlockResponse = await builderPlatform.requestAs(EDITOR, "/api/builder/sites/lockable-site/lock", { method: "DELETE" });
     expect(await unlockResponse.json()).toEqual({ ok: true, locked: false });
     expect(await latestAuditEntry()).toMatchObject({ action: "site.unlock", siteId: "lockable-site" });
+  });
+
+  it("refuses a change a browser sends from another site", async () => {
+    await createSiteFromTemplate("cross-site-lock");
+    const crossSiteLock = await builderPlatform.requestAs(EDITOR, "/api/builder/sites/cross-site-lock/lock", {
+      method: "POST",
+      headers: { origin: "https://elsewhere.example" },
+    });
+    expect(crossSiteLock.status).toBe(403);
+    expect((await builderPlatform.findSite("cross-site-lock")).lockedAt).toBeNull();
   });
 });
 
