@@ -1,4 +1,4 @@
-import { BookOpen, Building2, PanelLeft, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ExternalLink, LayoutDashboard, PanelLeft, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { mergeClassNames } from "../builder-ui/class-names";
@@ -10,7 +10,15 @@ interface SidebarLink {
   external?: boolean;
 }
 
-type SidebarMode = { kind: "root" };
+type SidebarMode =
+  | { kind: "root" }
+  | {
+      kind: "site";
+      siteId: string;
+      displayName: string;
+      /** Where the site is visited; null while it has no known address. */
+      liveSiteAddress: string | null;
+    };
 
 const COLLAPSED_STORAGE_KEY = "builder.sidebar.collapsed";
 
@@ -21,6 +29,13 @@ function rootNavLinks(): SidebarLink[] {
   return [
     { href: "/dashboard", label: "Sites", icon: Building2 },
     { href: DOCUMENTATION_ADDRESS, label: "Documentation", icon: BookOpen, external: true },
+  ];
+}
+
+function siteNavLinks(siteId: string, liveSiteAddress: string | null): SidebarLink[] {
+  return [
+    { href: `/sites/${siteId}/dashboard`, label: "Dashboard", icon: LayoutDashboard },
+    ...(liveSiteAddress ? [{ href: liveSiteAddress, label: "View site", icon: ExternalLink, external: true }] : []),
   ];
 }
 
@@ -71,7 +86,7 @@ export function Sidebar({ mode }: { mode: SidebarMode }) {
     }
   };
 
-  const links = mode.kind === "root" ? rootNavLinks() : [];
+  const links = mode.kind === "root" ? rootNavLinks() : siteNavLinks(mode.siteId, mode.liveSiteAddress);
 
   return (
     <>
@@ -126,6 +141,11 @@ export function Sidebar({ mode }: { mode: SidebarMode }) {
           </button>
         </div>
         <nav className="flex-1 overflow-y-auto px-2 py-4 text-sm">
+          {mode.kind === "site" && (
+            <p className={mergeClassNames("mb-2 truncate px-3 text-xs font-semibold uppercase tracking-wide text-neutral-400", collapsed && "md:hidden")}>
+              {mode.displayName}
+            </p>
+          )}
           <ul className="space-y-1">
             {links.map((link) => (
               <NavItem
