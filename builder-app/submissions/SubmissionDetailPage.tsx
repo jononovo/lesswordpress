@@ -1,40 +1,17 @@
 import { parseResponse } from "hono/client";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { SUBMISSION_STATUSES } from "../../database/submission-statuses";
 import { TopBar } from "../app-shell/TopBar";
 import { builderApiClient } from "../builder-api/builder-api-client";
-import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
 import { useBuilderApiData } from "../builder-api/use-builder-api-data";
 import { Card, CardBody, CardHeader } from "../builder-ui/Card";
 import { mergeClassNames } from "../builder-ui/class-names";
 import { Notice } from "../builder-ui/Notice";
 
-type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
-
-/** Hosted's submission page: what the form sent, and where it came from, with its status to change. */
+/** Hosted's submission page: what the form sent, and where it came from. */
 export function SubmissionDetailPage() {
   const submissionId = useParams<"submissionId">().submissionId!;
-  const submissionData = useBuilderApiData(
-    () => parseResponse(builderApiClient.submissions[":submissionId"].$get({ param: { submissionId } })),
-    submissionId,
-  );
-  const [statusChanging, setStatusChanging] = useState(false);
-  const [statusChangeError, setStatusChangeError] = useState<string | null>(null);
-
-  async function changeStatus(status: SubmissionStatus) {
-    setStatusChanging(true);
-    setStatusChangeError(null);
-    try {
-      await parseResponse(builderApiClient.submissions[":submissionId"].$patch({ param: { submissionId }, json: { status } }));
-      await submissionData.reload();
-    } catch (changeFailure) {
-      setStatusChangeError(builderApiErrorMessage(changeFailure));
-    } finally {
-      setStatusChanging(false);
-    }
-  }
-
+  const submissionData = useBuilderApiData(() => parseResponse(builderApiClient.submissions[":submissionId"].$get({ param: { submissionId } })), submissionId);
   const submission = submissionData.data;
   return (
     <>
@@ -48,9 +25,9 @@ export function SubmissionDetailPage() {
         }
       />
       <div className="flex-1 overflow-y-auto p-6">
-        {(statusChangeError ?? submissionData.loadError) && (
+        {submissionData.loadError && (
           <Notice tone="error" className="mb-4">
-            {statusChangeError ?? submissionData.loadError}
+            {submissionData.loadError}
           </Notice>
         )}
         {submission && (
@@ -79,21 +56,7 @@ export function SubmissionDetailPage() {
               <CardBody className="space-y-2 text-xs text-neutral-700">
                 <SubmissionMetadataRow label="Site">{submission.siteId ?? "(deleted site)"}</SubmissionMetadataRow>
                 <SubmissionMetadataRow label="Page">{submission.pagePath ?? "—"}</SubmissionMetadataRow>
-                <SubmissionMetadataRow label="Status">
-                  <select
-                    aria-label="Status"
-                    value={submission.status}
-                    disabled={statusChanging}
-                    onChange={(changeEvent) => void changeStatus(changeEvent.target.value as SubmissionStatus)}
-                    className="h-7 rounded-md border border-neutral-300 px-1.5 text-xs"
-                  >
-                    {SUBMISSION_STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-                </SubmissionMetadataRow>
+                <SubmissionMetadataRow label="Status">{submission.status}</SubmissionMetadataRow>
                 <SubmissionMetadataRow label="Email">{submission.contactEmail ?? "—"}</SubmissionMetadataRow>
                 <SubmissionMetadataRow label="IP hash" mono>
                   {submission.ipHash ?? "—"}

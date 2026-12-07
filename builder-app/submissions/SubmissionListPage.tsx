@@ -26,22 +26,18 @@ function readSubmissionFilter(searchParams: URLSearchParams) {
 
 type SubmissionFilter = ReturnType<typeof readSubmissionFilter>;
 
-/** One page of submissions for the filters, and the sites the Site filter offers. */
-async function loadSubmissionInbox({ siteId, formType, status, offset }: SubmissionFilter) {
-  const [submissionPage, sites] = await Promise.all([
-    parseResponse(
-      builderApiClient.submissions.$get({ query: { siteId, formType, status, offset: String(offset), limit: String(SUBMISSIONS_PER_PAGE) } }),
-    ),
-    requestSiteList(),
-  ]);
-  return { ...submissionPage, sites };
+/** One page of submissions for the filters. */
+function requestSubmissionPage({ siteId, formType, status, offset }: SubmissionFilter) {
+  return parseResponse(builderApiClient.submissions.$get({ query: { siteId, formType, status, offset: String(offset), limit: String(SUBMISSIONS_PER_PAGE) } }));
 }
 
 /** Hosted's form inbox: every site's submissions, newest first, filtered and a page at a time. */
 export function SubmissionListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const submissionFilter = readSubmissionFilter(searchParams);
-  const submissionInbox = useBuilderApiData(() => loadSubmissionInbox(submissionFilter), JSON.stringify(submissionFilter));
+  const submissionPage = useBuilderApiData(() => requestSubmissionPage(submissionFilter), JSON.stringify(submissionFilter));
+  // The sites the Site filter offers. They don't change with the filters, so they load once.
+  const siteList = useBuilderApiData(requestSiteList, "site-list");
 
   function applyFilters(submitEvent: FormEvent<HTMLFormElement>) {
     submitEvent.preventDefault();
@@ -55,20 +51,26 @@ export function SubmissionListPage() {
     return `?${pageSearchParams}`;
   }
 
-  const inbox = submissionInbox.data;
+  const inbox = submissionPage.data;
+  const sites = siteList.data;
+  const loadError = submissionPage.loadError ?? siteList.loadError;
   return (
     <>
       <TopBar title="Submissions" subtitle={inbox && `${inbox.total} total`} />
       <div className="flex-1 overflow-y-auto p-6">
-        {submissionInbox.loadError && <Notice tone="error" className="mb-4">{submissionInbox.loadError}</Notice>}
-        {inbox && (
+        {loadError && (
+          <Notice tone="error" className="mb-4">
+            {loadError}
+          </Notice>
+        )}
+        {inbox && sites && (
           <>
             <Card className="mb-4 p-4">
               <form key={searchParams.toString()} className="flex flex-wrap items-end gap-3" onSubmit={applyFilters}>
                 <SubmissionFilterField label="Site">
                   <select name="site" defaultValue={submissionFilter.siteId ?? ""} className="h-9 rounded-md border border-neutral-300 px-2 text-sm">
                     <option value="">All</option>
-                    {inbox.sites.map((site) => (
+                    {sites.map((site) => (
                       <option key={site.id} value={site.id}>
                         {site.displayName}
                       </option>
@@ -145,7 +147,10 @@ export function SubmissionListPage() {
               </span>
               <div className="flex items-center gap-2">
                 {submissionFilter.offset > 0 && (
-                  <Link className="rounded border border-neutral-300 px-2 py-1" to={submissionPageHref(Math.max(0, submissionFilter.offset - SUBMISSIONS_PER_PAGE))}>
+                  <Link
+                    className="rounded border border-neutral-300 px-2 py-1"
+                    to={submissionPageHref(Math.max(0, submissionFilter.offset - SUBMISSIONS_PER_PAGE))}
+                  >
                     ← Prev
                   </Link>
                 )}

@@ -6,7 +6,6 @@ import { z } from "zod";
 import { SUBMISSION_STATUSES } from "../../database/submission-statuses";
 import { submissionsTable } from "../../database/submissions-table";
 import { FORM_TYPES } from "../../published-site-worker/form-types";
-import { auditLogEntryStatement } from "../audit-log/audit-log-entries";
 import { refuseBuilderRequest } from "../builder-route-refusal";
 import { refuseInvalidBuilderRequest } from "../builder-request-validation";
 import type { BuilderWorkerContext } from "../builder-worker-context";
@@ -54,33 +53,4 @@ export const submissionRoutes = new Hono<BuilderWorkerContext>()
       .limit(1);
     if (!submission) refuseBuilderRequest(404, { error: "Not found" });
     return c.json(submission);
-  })
-  // Mark a submission new, reviewed or archived.
-  .patch(
-    "/:submissionId",
-    zValidator("param", submissionParamsSchema, refuseInvalidBuilderRequest),
-    zValidator("json", z.object({ status: z.enum(SUBMISSION_STATUSES) }), refuseInvalidBuilderRequest),
-    async (c) => {
-      const database = drizzle(c.env.DB);
-      const { submissionId } = c.req.valid("param");
-      const { status } = c.req.valid("json");
-      const [submission] = await database
-        .select({ siteId: submissionsTable.siteId, status: submissionsTable.status })
-        .from(submissionsTable)
-        .where(eq(submissionsTable.id, submissionId))
-        .limit(1);
-      if (!submission) refuseBuilderRequest(404, { error: "Not found" });
-      await database.batch([
-        database.update(submissionsTable).set({ status }).where(eq(submissionsTable.id, submissionId)),
-        // The site goes in the metadata: it may be one the builder doesn't have, such as a site published with the CLI.
-        auditLogEntryStatement(database, {
-          actorEmail: c.var.signedInMember.email,
-          action: "submission.update",
-          siteId: null,
-          target: submissionId,
-          metadata: { siteId: submission.siteId, status: { from: submission.status, to: status } },
-        }),
-      ]);
-      return c.json({ ok: true });
-    },
-  );
+  });

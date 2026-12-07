@@ -20,7 +20,6 @@ export const AUDIT_ACTIONS = [
   "member.add",
   "member.update",
   "member.remove",
-  "submission.update",
   "master-file.save",
   "published-site.deploy",
   "published-site.preview",
