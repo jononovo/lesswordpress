@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { CloudflareApiError } from "../site-publisher/cloudflare-api-request";
 import { SiteHostnameZoneNotFoundError } from "../site-publisher/published-site-domain-attachment";
 import type { BuilderWorkerContext } from "./builder-worker-context";
+import { masterFileRoutes } from "./master-files/master-file-routes";
 import { signInMember } from "./member-sign-in/member-sign-in";
 import { signedInMemberRoutes } from "./member-sign-in/signed-in-member-routes";
 import { memberRoutes } from "./members/member-routes";
@@ -14,6 +15,7 @@ import { siteNewsRoutes } from "./site-news/site-news-routes";
 import { siteDraftRoutes } from "./site-versions/site-draft-routes";
 import { siteVersionRoutes } from "./site-versions/site-version-routes";
 import { siteRoutes } from "./sites/site-routes";
+import { submissionRoutes } from "./submissions/submission-routes";
 
 const builderApi = new Hono<BuilderWorkerContext>()
   .basePath("/api")
@@ -35,7 +37,9 @@ const builderApi = new Hono<BuilderWorkerContext>()
   .route("/builder/sites", siteVersionRoutes)
   .route("/builder/sites", siteDraftRoutes)
   .route("/builder/site-file-contents", siteFileContentRoutes)
-  .route("/builder/members", memberRoutes);
+  .route("/builder/members", memberRoutes)
+  .route("/builder/submissions", submissionRoutes)
+  .route("/builder/master-files", masterFileRoutes);
 
 export type BuilderApi = typeof builderApi;
 
