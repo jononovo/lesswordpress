@@ -1,4 +1,4 @@
-import { BookOpen, Building2, ExternalLink, LayoutDashboard, PanelLeft, Users, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ExternalLink, Inbox, LayoutDashboard, PanelLeft, Users, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { mergeClassNames } from "../builder-ui/class-names";
@@ -32,6 +32,7 @@ const DOCUMENTATION_ADDRESS = "https://github.com/jononovo/lesswordpress/blob/ma
 function rootNavLinks(showMembers: boolean): SidebarLink[] {
   return [
     { href: "/dashboard", label: "Sites", icon: Building2 },
+    { href: "/submissions", label: "Submissions", icon: Inbox },
     ...(showMembers ? [{ href: "/members", label: "Members", icon: Users }] : []),
     { href: DOCUMENTATION_ADDRESS, label: "Documentation", icon: BookOpen, external: true },
   ];

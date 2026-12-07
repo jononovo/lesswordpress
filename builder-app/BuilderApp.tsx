@@ -7,6 +7,8 @@ import { OpenSiteLayout } from "./open-site/OpenSiteLayout";
 import { PublishedSiteSettingsProvider } from "./published-sites/PublishedSiteSettingsProvider";
 import { SiteDashboardPage } from "./site-dashboard/SiteDashboardPage";
 import { SiteListPage } from "./sites/SiteListPage";
+import { SubmissionDetailPage } from "./submissions/SubmissionDetailPage";
+import { SubmissionListPage } from "./submissions/SubmissionListPage";
 
 /** The builder's screens by address, as hosted LessWordPress's pages. */
 export function BuilderApp() {
@@ -17,6 +19,8 @@ export function BuilderApp() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route element={<RootShellLayout />}>
             <Route path="dashboard" element={<SiteListPage />} />
+            <Route path="submissions" element={<SubmissionListPage />} />
+            <Route path="submissions/:submissionId" element={<SubmissionDetailPage />} />
             <Route path="members" element={<MemberListPage />} />
             <Route path="*" element={<PageNotFound />} />
           </Route>
