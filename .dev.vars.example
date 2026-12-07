@@ -1,0 +1,19 @@
+# Copy to .dev.vars (which git ignores) for `npm run dev`. The settings that
+# aren't secret are the "vars" in wrangler.jsonc; a line here overrides one.
+
+# Act as this member, without Cloudflare Access. It works only on localhost
+# and only while ACCESS_TEAM_DOMAIN and ACCESS_APPLICATION_AUDIENCE are empty,
+# so it can't open a deployed builder. Add the member to the local database:
+#   npx wrangler d1 migrations apply lesswordpress --local
+#   npx wrangler d1 execute lesswordpress --local --command "INSERT INTO users (email, role, created_at, updated_at) VALUES ('you@example.org', 'admin', unixepoch() * 1000, unixepoch() * 1000)"
+LOCAL_DEVELOPMENT_MEMBER_EMAIL=
+
+# Secrets. A deployed builder keeps them with `npx wrangler secret put <name>`.
+# An API token that can publish Workers, attach domains and edit the Access
+# policy; without it, Publish and domains don't work and member changes
+# don't reach Access.
+CLOUDFLARE_API_TOKEN=
+# Any long random text; it salts the visitor IP hashes saved with form submissions.
+IP_HASH_SALT=
+# Optional: the Turnstile widget's secret key, so forms check for spam.
+TURNSTILE_SECRET_KEY=

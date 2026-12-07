@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --config cli/vite.config.ts",
-    "generate-worker-types": "wrangler types --include-env=false worker-runtime-types.d.ts && wrangler types -c published-site-worker/wrangler.jsonc --include-runtime=false --strict-vars=false --env-interface PublishedSiteWorkerEnv published-site-worker/published-site-worker-env.d.ts",
+    "generate-worker-types": "wrangler types --include-env=false worker-runtime-types.d.ts && wrangler types builder-worker/builder-worker-env.d.ts --include-runtime=false --strict-vars=false --env-interface BuilderWorkerEnv --env-file .dev.vars.example && wrangler types -c published-site-worker/wrangler.jsonc --include-runtime=false --strict-vars=false --env-interface PublishedSiteWorkerEnv published-site-worker/published-site-worker-env.d.ts",
     "typecheck": "npm run generate-worker-types && tsc -b",
     "test": "vitest run",
     "generate-database-migration": "drizzle-kit generate",
