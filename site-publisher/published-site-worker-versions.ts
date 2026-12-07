@@ -1,10 +1,6 @@
-import {
-  CloudflareApiError,
-  cloudflareAccountApiPath,
-  requestCloudflareApi,
-  type CloudflareAccountCredentials,
-} from "./cloudflare-api-request";
+import { cloudflareAccountApiPath, requestCloudflareApi, type CloudflareAccountCredentials } from "./cloudflare-api-request";
 import { PUBLISHED_SITE_FILE_SETTINGS, PUBLISHED_SITE_WORKER_WRANGLER_CONFIG } from "./published-site-worker-config";
+import { isWorkerScriptNotFound } from "./published-site-worker-script";
 
 export type PublishedSiteWorkerBinding =
   | { type: "d1"; name: string; database_id: string }
@@ -23,7 +19,6 @@ export interface PublishedSiteWorkerVersionUpload {
 }
 
 const PUBLISHED_SITE_WORKER_MODULE_NAME = "published-site-worker.js";
-const WORKERS_SCRIPT_NOT_FOUND_ERROR_CODE = 10007;
 
 /**
  * Uploads a new version of a site's Worker without making it live. A site's
@@ -141,11 +136,4 @@ function createPublishedSiteWorkerUploadForm(versionUpload: PublishedSiteWorkerV
     }),
   );
   return uploadForm;
-}
-
-function isWorkerScriptNotFound(apiError: unknown): boolean {
-  return (
-    apiError instanceof CloudflareApiError &&
-    (apiError.httpStatus === 404 || apiError.cloudflareErrorCodes.includes(WORKERS_SCRIPT_NOT_FOUND_ERROR_CODE))
-  );
 }

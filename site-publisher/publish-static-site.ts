@@ -4,10 +4,11 @@ import {
   requestCloudflareApi,
   type CloudflareAccountCredentials,
 } from "./cloudflare-api-request";
-import { uploadPublishedSiteAssets } from "./published-site-assets-upload";
-import { attachPublishedSiteDomain } from "./published-site-domain-attachment";
+import { uploadPublishedSiteAssets, type PublishedSiteAsset } from "./published-site-assets-upload";
+import { attachPublishedSiteDomain, listPublishedSiteHostnames } from "./published-site-domain-attachment";
 import { createPublishedSiteSitemap } from "./published-site-sitemap";
 import { PUBLISHED_SITE_WORKER_WRANGLER_CONFIG } from "./published-site-worker-config";
+import { publishedSiteWorkerNameForSite } from "./published-site-worker-name";
 import {
   deployPublishedSiteWorkerVersion,
   enablePublishedSitePreviewLinks,
@@ -15,10 +16,6 @@ import {
   uploadPublishedSiteWorkerVersion,
   type PublishedSiteWorkerBinding,
 } from "./published-site-worker-versions";
-
-/** Site ids become Worker names and addresses: lowercase words joined by single dashes, as hosted LessWordPress allows. */
-const SITE_ID_RULE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SITE_ID_MAX_LENGTH = 30;
 
 /** The install's settings every published site's Worker gets. */
 export interface PublishedSiteInstallSettings {
@@ -29,18 +26,33 @@ export interface PublishedSiteInstallSettings {
   formNotificationSubject: string | undefined;
 }
 
-export interface StaticSitePublication {
+/** What every version of a site's Worker is made with. */
+interface PublishedSiteWorkerVersionSettings {
   siteId: string;
   siteDisplayName: string;
-  /** Path in the site (no leading slash) → content, as the site renderer builds them. */
-  staticSiteFiles: Map<string, string | Uint8Array>;
   installSettings: PublishedSiteInstallSettings;
   /** The built `published-site-worker/` script. */
   publishedSiteWorkerModuleCode: string;
   /** Make the new version live straight away; otherwise it waits behind its preview link. */
   makeLive: boolean;
+}
+
+/** A built site, as the CLI publishes it. */
+export interface StaticSitePublication extends PublishedSiteWorkerVersionSettings {
+  /** Path in the site (no leading slash) → content, as the site renderer builds them. */
+  staticSiteFiles: Map<string, string | Uint8Array>;
   /** A hostname to attach to the site, on one of the account's zones. */
   siteHostname: string | undefined;
+}
+
+/** A site whose files are uploaded already, ready for its Worker version. */
+export interface UploadedSiteVersion extends PublishedSiteWorkerVersionSettings {
+  /** The completion token from uploading the site's files (`published-site-assets-upload.ts`). */
+  assetsCompletionToken: string;
+  /** Contents of the site's `_redirects` file, which Cloudflare takes as a setting, not a file. */
+  redirectsFileContent: string | undefined;
+  /** Hostnames to serve the site at; any not attached yet are attached. */
+  siteHostnames: string[];
 }
 
 export interface StaticSitePublicationResult {
@@ -52,9 +64,9 @@ export interface StaticSitePublicationResult {
 }
 
 /**
- * Publishes a built site to its own Worker: its files as static assets (only
- * changed files are sent), a sitemap when the site has a domain, and the
- * script that takes its form posts.
+ * Publishes a built site to its own Worker, as the CLI does: its files as
+ * static assets (only changed files are sent), a sitemap when the site has
+ * a domain, and the script that takes its form posts.
  */
 export async function publishStaticSite(
   credentials: CloudflareAccountCredentials,
@@ -63,64 +75,64 @@ export async function publishStaticSite(
   const publishedSiteWorkerName = publishedSiteWorkerNameForSite(publication.siteId);
   const attachedSiteHostnames = await listPublishedSiteHostnames(credentials, publishedSiteWorkerName);
   const siteHostnames = [...new Set([...(publication.siteHostname ? [publication.siteHostname] : []), ...attachedSiteHostnames])];
+  const { publishedSiteAssets, redirectsFileContent } = preparePublishedSiteFiles(publication.staticSiteFiles, siteHostnames[0]);
 
-  const publishedSiteFiles = new Map(publication.staticSiteFiles);
-  const redirectsFile = publishedSiteFiles.get("_redirects");
-  publishedSiteFiles.delete("_redirects");
-  if (siteHostnames[0] && !publishedSiteFiles.has("sitemap.xml")) {
-    publishedSiteFiles.set("sitemap.xml", createPublishedSiteSitemap(`https://${siteHostnames[0]}`, publishedSiteFiles.keys()));
-  }
+  return publishUploadedSiteVersion(credentials, {
+    siteId: publication.siteId,
+    siteDisplayName: publication.siteDisplayName,
+    installSettings: publication.installSettings,
+    publishedSiteWorkerModuleCode: publication.publishedSiteWorkerModuleCode,
+    makeLive: publication.makeLive,
+    assetsCompletionToken: await uploadPublishedSiteAssets(credentials, publishedSiteWorkerName, publishedSiteAssets),
+    redirectsFileContent,
+    siteHostnames,
+  });
+}
 
-  const textEncoder = new TextEncoder();
-  const assetsCompletionToken = await uploadPublishedSiteAssets(
-    credentials,
-    publishedSiteWorkerName,
-    [...publishedSiteFiles].map(([sitePath, fileContent]) => ({
-      sitePath: `/${sitePath}`,
-      fileContent: typeof fileContent === "string" ? textEncoder.encode(fileContent) : fileContent,
-    })),
-  );
+/**
+ * The rest of a publish once the site's files are uploaded, shared by the
+ * CLI and the builder's Publish and Share preview: uploads the Worker
+ * version (the script, its bindings and the redirects), turns on preview
+ * links, makes the version live when asked, and attaches new hostnames.
+ */
+export async function publishUploadedSiteVersion(
+  credentials: CloudflareAccountCredentials,
+  uploadedSiteVersion: UploadedSiteVersion,
+): Promise<StaticSitePublicationResult> {
+  const publishedSiteWorkerName = publishedSiteWorkerNameForSite(uploadedSiteVersion.siteId);
   const uploadedVersion = await uploadPublishedSiteWorkerVersion(credentials, {
     publishedSiteWorkerName,
-    publishedSiteWorkerModuleCode: publication.publishedSiteWorkerModuleCode,
-    assetsCompletionToken,
-    redirectsFileContent: typeof redirectsFile === "string" ? redirectsFile : undefined,
-    bindings: publishedSiteWorkerBindings(publication, await findFormSubmissionsDatabaseId(credentials)),
-    versionMessage: publication.makeLive ? "Published" : "Preview",
+    publishedSiteWorkerModuleCode: uploadedSiteVersion.publishedSiteWorkerModuleCode,
+    assetsCompletionToken: uploadedSiteVersion.assetsCompletionToken,
+    redirectsFileContent: uploadedSiteVersion.redirectsFileContent,
+    bindings: publishedSiteWorkerBindings(uploadedSiteVersion, await findFormSubmissionsDatabaseId(credentials)),
+    versionMessage: uploadedSiteVersion.makeLive ? "Published" : "Preview",
   });
 
   const previewLinkSuffix = await enablePublishedSitePreviewLinks(credentials, publishedSiteWorkerName);
-  if (publication.makeLive && !uploadedVersion.isLive) {
+  if (uploadedSiteVersion.makeLive && !uploadedVersion.isLive) {
     await deployPublishedSiteWorkerVersion(credentials, publishedSiteWorkerName, uploadedVersion.versionId, "Published");
   }
-  if (publication.siteHostname && !attachedSiteHostnames.includes(publication.siteHostname)) {
-    await attachPublishedSiteDomain(credentials, publishedSiteWorkerName, publication.siteHostname);
+  const attachedSiteHostnames = await listPublishedSiteHostnames(credentials, publishedSiteWorkerName);
+  for (const siteHostname of uploadedSiteVersion.siteHostnames) {
+    if (!attachedSiteHostnames.includes(siteHostname)) await attachPublishedSiteDomain(credentials, publishedSiteWorkerName, siteHostname);
   }
 
   return {
     publishedSiteWorkerName,
     versionId: uploadedVersion.versionId,
     previewLink: previewLinkSuffix && publishedSiteVersionPreviewLink(uploadedVersion.versionId, previewLinkSuffix),
-    isLive: publication.makeLive || uploadedVersion.isLive,
-    siteHostnames,
+    isLive: uploadedSiteVersion.makeLive || uploadedVersion.isLive,
+    siteHostnames: uploadedSiteVersion.siteHostnames,
   };
-}
-
-export function publishedSiteWorkerNameForSite(siteId: string): string {
-  if (!SITE_ID_RULE.test(siteId) || siteId.length > SITE_ID_MAX_LENGTH) {
-    throw new Error(
-      `The site id "${siteId}" in config.json must be lowercase letters and digits joined by single dashes, at most ${SITE_ID_MAX_LENGTH} characters.`,
-    );
-  }
-  return `lesswordpress-site-${siteId}`;
 }
 
 /** The bindings `published-site-worker/` reads, with the install's settings and the site's identity. */
 export function publishedSiteWorkerBindings(
-  publication: StaticSitePublication,
+  publishedSite: Pick<PublishedSiteWorkerVersionSettings, "siteId" | "siteDisplayName" | "installSettings">,
   formSubmissionsDatabaseId: string,
 ): PublishedSiteWorkerBinding[] {
-  const { installSettings } = publication;
+  const { installSettings } = publishedSite;
   const plainTextBinding = (name: string, text: string | undefined): PublishedSiteWorkerBinding => ({
     type: "plain_text",
     name,
@@ -129,8 +141,8 @@ export function publishedSiteWorkerBindings(
   return [
     { type: "d1", name: "DB", database_id: formSubmissionsDatabaseId },
     { type: "send_email", name: "FORM_EMAIL" },
-    plainTextBinding("SITE_ID", publication.siteId),
-    plainTextBinding("SITE_DISPLAY_NAME", publication.siteDisplayName),
+    plainTextBinding("SITE_ID", publishedSite.siteId),
+    plainTextBinding("SITE_DISPLAY_NAME", publishedSite.siteDisplayName),
     plainTextBinding("FORM_NOTIFICATION_TO", installSettings.formNotificationTo),
     plainTextBinding("FORM_NOTIFICATION_FROM", installSettings.formNotificationFrom),
     plainTextBinding("FORM_NOTIFICATION_SUBJECT", installSettings.formNotificationSubject),
@@ -139,6 +151,30 @@ export function publishedSiteWorkerBindings(
       : plainTextBinding("TURNSTILE_SECRET_KEY", ""),
     { type: "secret_text", name: "IP_HASH_SALT", text: installSettings.ipHashSalt },
   ];
+}
+
+/**
+ * A built site's files as Cloudflare takes them: `_redirects` apart, since
+ * it is a setting rather than a file, and a sitemap for the site's domain.
+ */
+function preparePublishedSiteFiles(
+  staticSiteFiles: Map<string, string | Uint8Array>,
+  primarySiteHostname: string | undefined,
+): { publishedSiteAssets: PublishedSiteAsset[]; redirectsFileContent: string | undefined } {
+  const publishedSiteFiles = new Map(staticSiteFiles);
+  const redirectsFile = publishedSiteFiles.get("_redirects");
+  publishedSiteFiles.delete("_redirects");
+  if (primarySiteHostname && !publishedSiteFiles.has("sitemap.xml")) {
+    publishedSiteFiles.set("sitemap.xml", createPublishedSiteSitemap(`https://${primarySiteHostname}`, publishedSiteFiles.keys()));
+  }
+  const textEncoder = new TextEncoder();
+  return {
+    publishedSiteAssets: [...publishedSiteFiles].map(([sitePath, fileContent]) => ({
+      sitePath: `/${sitePath}`,
+      fileContent: typeof fileContent === "string" ? textEncoder.encode(fileContent) : fileContent,
+    })),
+    redirectsFileContent: typeof redirectsFile === "string" ? redirectsFile : undefined,
+  };
 }
 
 /** The id of the D1 database named in `published-site-worker/wrangler.jsonc`, which keeps form submissions. */
@@ -157,17 +193,4 @@ async function findFormSubmissionsDatabaseId(credentials: CloudflareAccountCrede
     }
     throw lookupError;
   }
-}
-
-/** Hostnames already attached to the site's Worker; none for a site that hasn't been published. */
-async function listPublishedSiteHostnames(
-  credentials: CloudflareAccountCredentials,
-  publishedSiteWorkerName: string,
-): Promise<string[]> {
-  const attachedDomains = await requestCloudflareApi<{ hostname: string }[]>(
-    credentials,
-    cloudflareAccountApiPath(credentials, `/workers/domains?service=${encodeURIComponent(publishedSiteWorkerName)}`),
-    { method: "GET" },
-  );
-  return attachedDomains.map((attachedDomain) => attachedDomain.hostname);
 }

@@ -1,7 +1,7 @@
-import publishedSiteWorkerModuleCode from "../dist/lesswordpress_published_site/index.js?raw";
 import { buildStaticSiteFiles } from "../site-renderer/build-static-site-files";
 import { openSiteToRender, siteDisplayName, siteId } from "../site-renderer/site-config";
 import { publishStaticSite } from "../site-publisher/publish-static-site";
+import { PUBLISHED_SITE_WORKER_MODULE_CODE } from "../site-publisher/published-site-worker-module-code";
 import { openDiskSiteFolder } from "./disk-site-folder";
 
 /** `preview` and `publish`: build a site folder and upload it to its own Worker on Cloudflare. */
@@ -26,7 +26,7 @@ export async function publishSiteFolder(
       siteDisplayName: siteDisplayName(site) || siteId(site),
       staticSiteFiles,
       installSettings: installEnvironment.installSettings,
-      publishedSiteWorkerModuleCode,
+      publishedSiteWorkerModuleCode: PUBLISHED_SITE_WORKER_MODULE_CODE,
       makeLive: publishOptions.makeLive,
       siteHostname: publishOptions.siteHostname,
     },

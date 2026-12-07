@@ -5,7 +5,10 @@
       "path": "./tsconfig.builder-app.json"
     },
     {
-      "path": "./tsconfig.workers.json"
+      "path": "./tsconfig.builder-worker.json"
+    },
+    {
+      "path": "./tsconfig.published-site-worker.json"
     },
     {
       "path": "./tsconfig.site-renderer.json"

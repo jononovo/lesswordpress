@@ -8,8 +8,8 @@ export default defineConfig({
     react(),
     cloudflare({
       configPath: "../wrangler.jsonc",
-      // Built alongside the builder so Publish can upload it with every site.
-      auxiliaryWorkers: [{ configPath: "../published-site-worker/wrangler.jsonc" }],
+      // Local D1 and R2 in .wrangler/state, where `wrangler ... --local` commands find them.
+      persistState: { path: "../.wrangler/state" },
     }),
   ],
   build: { outDir: "../dist", emptyOutDir: true },

@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["builder-app"]
+  "include": ["builder-app", "worker-runtime-types.d.ts", "builder-worker/builder-worker-env.d.ts"]
 }

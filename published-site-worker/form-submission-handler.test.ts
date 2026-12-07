@@ -1,12 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy, type PlatformProxy } from "wrangler";
+import { applyDatabaseMigrations } from "../database/database-migrations-for-tests";
 import { handleFormSubmission } from "./form-submission-handler";
-
-const databaseMigrationSqlByPath = import.meta.glob<string>("../database/migrations/*.sql", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
 
 let platformProxy: PlatformProxy<PublishedSiteWorkerEnv>;
 
@@ -15,11 +10,7 @@ beforeAll(async () => {
     configPath: "published-site-worker/wrangler.jsonc",
     persist: false,
   });
-  for (const migrationSql of Object.values(databaseMigrationSqlByPath)) {
-    for (const migrationStatement of migrationSql.split("--> statement-breakpoint")) {
-      if (migrationStatement.trim()) await platformProxy.env.DB.prepare(migrationStatement).run();
-    }
-  }
+  await applyDatabaseMigrations(platformProxy.env.DB);
 });
 
 afterAll(() => platformProxy.dispose());

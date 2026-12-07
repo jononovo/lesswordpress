@@ -6,5 +6,22 @@
   "assets": {
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lesswordpress",
+      "migrations_dir": "database/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "SITE_FILES", "bucket_name": "lesswordpress" }],
+  // Secrets (CLOUDFLARE_API_TOKEN, IP_HASH_SALT, TURNSTILE_SECRET_KEY) are
+  // listed in .dev.vars.example.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_APPLICATION_AUDIENCE": "",
+    "ACCESS_POLICY_ID": "",
+    "CLOUDFLARE_ACCOUNT_ID": "",
+    "TURNSTILE_SITE_KEY": ""
   }
 }

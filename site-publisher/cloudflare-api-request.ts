@@ -23,14 +23,21 @@ export class CloudflareApiError extends Error {
   }
 }
 
+/** A request body passed on as it arrived, unread, such as a form the builder app built. */
+export interface RelayedRequestBody {
+  body: ReadableStream | null;
+  contentType: string;
+}
+
 /** Calls the Cloudflare API and unwraps its `{ success, result, errors }` envelope. */
 export async function requestCloudflareApi<Result>(
   credentials: CloudflareAccountCredentials,
   apiPath: string,
   apiRequest: {
-    method: "GET" | "POST" | "PUT";
+    method: "GET" | "POST" | "PUT" | "DELETE";
     jsonBody?: unknown;
     formBody?: FormData;
+    relayedBody?: RelayedRequestBody;
     extraHeaders?: Record<string, string>;
     /** Replaces the API token, e.g. with an asset upload token. */
     bearerToken?: string;
@@ -41,12 +48,16 @@ export async function requestCloudflareApi<Result>(
     ...apiRequest.extraHeaders,
   };
   if (apiRequest.jsonBody !== undefined) requestHeaders["Content-Type"] = "application/json";
+  if (apiRequest.relayedBody) requestHeaders["Content-Type"] = apiRequest.relayedBody.contentType;
 
-  const apiResponse = await fetch(`${CLOUDFLARE_API_BASE_URL}${apiPath}`, {
+  // A streamed body needs `duplex: "half"` where fetch follows the spec (Node, for the CLI and tests); Workers ignore it.
+  const apiRequestInit: RequestInit & { duplex?: "half" } = {
     method: apiRequest.method,
     headers: requestHeaders,
-    body: apiRequest.jsonBody !== undefined ? JSON.stringify(apiRequest.jsonBody) : apiRequest.formBody,
-  });
+    body: apiRequest.jsonBody !== undefined ? JSON.stringify(apiRequest.jsonBody) : (apiRequest.formBody ?? apiRequest.relayedBody?.body),
+    ...(apiRequest.relayedBody ? { duplex: "half" } : {}),
+  };
+  const apiResponse = await fetch(`${CLOUDFLARE_API_BASE_URL}${apiPath}`, apiRequestInit);
 
   let responseEnvelope: CloudflareApiResponseEnvelope<Result>;
   try {

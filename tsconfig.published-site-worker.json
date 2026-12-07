@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.workers.tsbuildinfo",
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.published-site-worker.tsbuildinfo",
     "target": "ES2022",
     "lib": [
       "ES2023"
@@ -19,10 +19,10 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": [
-    "builder-worker",
     "published-site-worker",
-    "database",
-    "site-publisher",
     "worker-runtime-types.d.ts"
+  ],
+  "exclude": [
+    "published-site-worker/vite.config.ts"
   ]
 }
