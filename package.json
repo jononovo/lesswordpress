@@ -10,11 +10,12 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --config cli/vite.config.ts",
     "generate-worker-types": "wrangler types --include-env=false worker-runtime-types.d.ts && wrangler types -c published-site-worker/wrangler.jsonc --include-runtime=false --strict-vars=false --env-interface PublishedSiteWorkerEnv published-site-worker/published-site-worker-env.d.ts",
     "typecheck": "npm run generate-worker-types && tsc -b",
     "test": "vitest run",
-    "generate-database-migration": "drizzle-kit generate"
+    "generate-database-migration": "drizzle-kit generate",
+    "lesswordpress": "node --env-file-if-exists=.env dist/cli/lesswordpress-cli.js"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

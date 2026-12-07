@@ -4,6 +4,7 @@ import {
   requestCloudflareApi,
   type CloudflareAccountCredentials,
 } from "./cloudflare-api-request";
+import { PUBLISHED_SITE_FILE_SETTINGS, PUBLISHED_SITE_WORKER_WRANGLER_CONFIG } from "./published-site-worker-config";
 
 export type PublishedSiteWorkerBinding =
   | { type: "d1"; name: string; database_id: string }
@@ -14,7 +15,6 @@ export type PublishedSiteWorkerBinding =
 export interface PublishedSiteWorkerVersionUpload {
   publishedSiteWorkerName: string;
   publishedSiteWorkerModuleCode: string;
-  compatibilityDate: string;
   assetsCompletionToken: string;
   /** Contents of the site's `_redirects` file, which Cloudflare takes as a setting, not a file. */
   redirectsFileContent: string | undefined;
@@ -24,13 +24,6 @@ export interface PublishedSiteWorkerVersionUpload {
 
 const PUBLISHED_SITE_WORKER_MODULE_NAME = "published-site-worker.js";
 const WORKERS_SCRIPT_NOT_FOUND_ERROR_CODE = 10007;
-
-/** Visits are plain files; only form posts under /api run the script. */
-const PUBLISHED_SITE_FILE_SETTINGS = {
-  not_found_handling: "404-page",
-  html_handling: "auto-trailing-slash",
-  run_worker_first: ["/api/*"],
-};
 
 /**
  * Uploads a new version of a site's Worker without making it live. A site's
@@ -129,7 +122,7 @@ function createPublishedSiteWorkerUploadForm(versionUpload: PublishedSiteWorkerV
       [
         JSON.stringify({
           main_module: PUBLISHED_SITE_WORKER_MODULE_NAME,
-          compatibility_date: versionUpload.compatibilityDate,
+          compatibility_date: PUBLISHED_SITE_WORKER_WRANGLER_CONFIG.compatibility_date,
           bindings: versionUpload.bindings,
           assets: {
             jwt: versionUpload.assetsCompletionToken,

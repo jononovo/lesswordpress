@@ -7,3 +7,4 @@ dist/
 .DS_Store
 worker-runtime-types.d.ts
 published-site-worker/published-site-worker-env.d.ts
+.env

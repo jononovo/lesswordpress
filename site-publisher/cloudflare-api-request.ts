@@ -50,7 +50,7 @@ export async function requestCloudflareApi<Result>(
 
   let responseEnvelope: CloudflareApiResponseEnvelope<Result>;
   try {
-    responseEnvelope = await apiResponse.json();
+    responseEnvelope = (await apiResponse.json()) as CloudflareApiResponseEnvelope<Result>;
   } catch {
     throw new CloudflareApiError(`Cloudflare API ${apiRequest.method} ${apiPath} answered ${apiResponse.status} without JSON`, apiResponse.status, []);
   }
