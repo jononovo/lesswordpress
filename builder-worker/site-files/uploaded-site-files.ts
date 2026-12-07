@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SITE_FILE_CONTENT_HASH_RULE } from "./site-file-contents";
+import { siteFileContentHashSchema } from "./site-file-contents";
 import { siteFilePathSchema } from "./site-file-paths";
 
 /**
@@ -10,8 +10,6 @@ import { siteFilePathSchema } from "./site-file-paths";
 export const MAX_UPLOADED_SITE_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_UPLOADED_SITE_FILES = 1000;
 const MAX_UPLOADED_SITE_BYTES = 200 * 1024 * 1024;
-
-export const siteFileContentHashSchema = z.string().regex(SITE_FILE_CONTENT_HASH_RULE, "Must be 32 lowercase hex characters");
 
 export const uploadedSiteFilesSchema = z
   .array(

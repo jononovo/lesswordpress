@@ -2,6 +2,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { refuseBuilderRequest } from "../builder-route-refusal";
 import type { SignedInMember } from "../builder-worker-context";
 import { findSiteVersionFile } from "../site-files/site-version-file-records";
+import { findSiteVersion } from "../site-versions/site-version-records";
 import { findBuilderSite, type BuilderSite } from "../sites/site-records";
 import { canDeleteFilePath, canWriteFilePath, denyMessage, hasCapability } from "./role-capability-checks";
 import type { Capability } from "./role-permissions";
@@ -25,6 +26,12 @@ export async function requireBuilderSite(database: DrizzleD1Database, siteId: st
   const site = await findBuilderSite(database, siteId);
   if (!site) refuseBuilderRequest(404, { error: "Site not found" });
   return site;
+}
+
+/** One of the site's versions, or 404. */
+export async function requireSiteVersion(database: DrizzleD1Database, site: BuilderSite, versionId: string): Promise<string> {
+  if (!(await findSiteVersion(database, site.id, versionId))) refuseBuilderRequest(404, { error: `Version "${versionId}" does not exist` });
+  return versionId;
 }
 
 /** The capability on this site; a locked site leaves only the lock-bypass capabilities. */

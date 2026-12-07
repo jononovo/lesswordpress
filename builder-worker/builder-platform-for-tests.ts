@@ -2,7 +2,9 @@ import { drizzle } from "drizzle-orm/d1";
 import { getPlatformProxy } from "wrangler";
 import { applyDatabaseMigrations } from "../database/database-migrations-for-tests";
 import { usersTable, type MemberRole } from "../database/users-table";
+import { hashPublishedSiteAsset } from "../site-publisher/published-site-assets-upload";
 import builderApi from "./builder-worker-entry";
+import { findBuilderSite, type BuilderSite } from "./sites/site-records";
 
 /** Every setting the builder reads, empty unless a test sets it, so a local .dev.vars can't change a test. */
 const BUILDER_SETTINGS_FOR_TESTS = {
@@ -38,22 +40,62 @@ export async function startBuilderPlatformForTests() {
   const builderWorkerEnv: BuilderWorkerEnv = { ...platformProxy.env, ...BUILDER_SETTINGS_FOR_TESTS, SITE_FILES: siteFilesForTests };
   const database = drizzle(builderWorkerEnv.DB);
 
+  /** Calls the builder API as a member, signed in the way local development signs in. */
+  function requestAs(memberEmail: string, apiPath: string, requestInit?: RequestInit, envOverrides: Partial<BuilderWorkerEnv> = {}) {
+    return builderApi.request(apiPath, requestInit, {
+      ...builderWorkerEnv,
+      LOCAL_DEVELOPMENT_MEMBER_EMAIL: memberEmail,
+      ...envOverrides,
+    });
+  }
+
   return {
     builderWorkerEnv,
     database,
+    requestAs,
     async addMember(memberEmail: string, role: MemberRole) {
       await database.insert(usersTable).values({ email: memberEmail, role });
     },
-    /** Calls the builder API as a member, signed in the way local development signs in. */
-    requestAs(memberEmail: string, apiPath: string, requestInit?: RequestInit, envOverrides: Partial<BuilderWorkerEnv> = {}) {
-      return builderApi.request(apiPath, requestInit, {
-        ...builderWorkerEnv,
-        LOCAL_DEVELOPMENT_MEMBER_EMAIL: memberEmail,
-        ...envOverrides,
+    /** Sends JSON to the builder API as a member. */
+    sendJsonAs(memberEmail: string, method: string, apiPath: string, requestBody: unknown) {
+      return requestAs(memberEmail, apiPath, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(requestBody),
       });
     },
+    /** Sends a file's bytes as the builder app does: with its content hash and Content-Length. */
+    async putFileAs(memberEmail: string, apiPath: string, filePath: string, fileContent: string | Uint8Array, extraHeaders: Record<string, string> = {}) {
+      const fileBytes = typeof fileContent === "string" ? new TextEncoder().encode(fileContent) : fileContent;
+      return requestAs(memberEmail, apiPath, {
+        method: "PUT",
+        headers: {
+          "content-length": String(fileBytes.byteLength),
+          "x-content-hash": await hashPublishedSiteAsset(fileBytes, filePath),
+          ...extraHeaders,
+        },
+        body: fileBytes,
+      });
+    },
+    /** Creates a site from the template as a member, and answers its record. */
+    async createSiteAs(memberEmail: string, siteId: string) {
+      await requestAs(memberEmail, "/api/builder/sites", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: siteId, displayName: `Site ${siteId}` }),
+      });
+      return findBuilderSiteForTests(siteId);
+    },
+    /** The site's record as it is now. */
+    findSite: findBuilderSiteForTests,
     dispose: () => platformProxy.dispose(),
   };
+
+  async function findBuilderSiteForTests(siteId: string): Promise<BuilderSite> {
+    const site = await findBuilderSite(database, siteId);
+    if (!site) throw new Error(`The test site ${siteId} doesn't exist`);
+    return site;
+  }
 }
 
 export type BuilderPlatformForTests = Awaited<ReturnType<typeof startBuilderPlatformForTests>>;

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * Site file contents in R2, one object per distinct content at
  * `site-files/<content hash>`, shared by every version and every site that
@@ -5,7 +7,12 @@
  * (`hashPublishedSiteAsset` in site-publisher), computed by whoever sends
  * the file, so the Worker never hashes a large body itself.
  */
-export const SITE_FILE_CONTENT_HASH_RULE = /^[0-9a-f]{32}$/;
+const SITE_FILE_CONTENT_HASH_RULE = /^[0-9a-f]{32}$/;
+
+export const siteFileContentHashSchema = z.string().regex(SITE_FILE_CONTENT_HASH_RULE, "Must be 32 lowercase hex characters");
+
+/** A file sent as its raw bytes carries its content hash in this header. */
+export const contentHashHeaderSchema = z.object({ "x-content-hash": siteFileContentHashSchema });
 
 const SITE_FILE_CONTENTS_FOLDER = "site-files";
 

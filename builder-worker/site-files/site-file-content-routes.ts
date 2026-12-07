@@ -4,9 +4,9 @@ import { z } from "zod";
 import { refuseInvalidBuilderRequest } from "../builder-request-validation";
 import type { BuilderWorkerContext } from "../builder-worker-context";
 import { requireMemberCapability } from "../role-permissions/builder-route-gates";
-import { storeSiteFileContent } from "./site-file-contents";
+import { siteFileContentHashSchema, storeSiteFileContent } from "./site-file-contents";
 import { requireSiteFileUploadSize } from "./site-file-upload-size";
-import { MAX_UPLOADED_SITE_FILE_BYTES, siteFileContentHashSchema } from "./uploaded-site-files";
+import { MAX_UPLOADED_SITE_FILE_BYTES } from "./uploaded-site-files";
 
 /**
  * `PUT /api/builder/site-file-contents/:contentHash`: one file of a site
