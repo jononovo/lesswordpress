@@ -10,7 +10,7 @@ export function AddSiteMenu({ onSiteCreated }: { onSiteCreated: () => Promise<vo
       <DropdownMenu trigger={<>Add new site</>}>
         <DropdownMenuItem onSelect={() => setAddSiteDialogOpen(true)}>From template</DropdownMenuItem>
       </DropdownMenu>
-      <AddSiteDialog open={addSiteDialogOpen} onClose={() => setAddSiteDialogOpen(false)} onSiteCreated={onSiteCreated} />
+      {addSiteDialogOpen && <AddSiteDialog onClose={() => setAddSiteDialogOpen(false)} onSiteCreated={onSiteCreated} />}
     </>
   );
 }

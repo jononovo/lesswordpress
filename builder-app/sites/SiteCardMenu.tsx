@@ -50,15 +50,13 @@ export function SiteCardMenu({ siteId, displayName, locked, onSiteChanged }: Sit
         </DropdownMenuItem>
       </DropdownMenu>
       {lockError && (
-        <p className="absolute right-0 top-9 z-30 whitespace-nowrap rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800 shadow">{lockError}</p>
+        <p className="absolute right-0 top-9 z-30 whitespace-nowrap rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800 shadow">
+          {lockError}
+        </p>
       )}
-      <DeleteSiteDialog
-        open={deleteSiteDialogOpen}
-        siteId={siteId}
-        displayName={displayName}
-        onClose={() => setDeleteSiteDialogOpen(false)}
-        onSiteDeleted={onSiteChanged}
-      />
+      {deleteSiteDialogOpen && (
+        <DeleteSiteDialog siteId={siteId} displayName={displayName} onClose={() => setDeleteSiteDialogOpen(false)} onSiteDeleted={onSiteChanged} />
+      )}
     </div>
   );
 }
