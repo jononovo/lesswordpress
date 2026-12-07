@@ -1,22 +1,18 @@
-import { useEffect, useState } from "react";
-import { builderApiClient } from "./builder-api-client";
+import { Navigate, Route, Routes } from "react-router";
+import { PageNotFound } from "./app-shell/PageNotFound";
+import { RootShellLayout } from "./app-shell/RootShellLayout";
+import { MemberSignInGate } from "./member-sign-in/MemberSignInGate";
 
-type BuilderApiStatus = "checking" | "reachable" | "unreachable";
-
+/** The builder's screens by address, as hosted LessWordPress's pages. */
 export function BuilderApp() {
-  const [builderApiStatus, setBuilderApiStatus] = useState<BuilderApiStatus>("checking");
-
-  useEffect(() => {
-    builderApiClient.api.health
-      .$get()
-      .then((response) => setBuilderApiStatus(response.ok ? "reachable" : "unreachable"))
-      .catch(() => setBuilderApiStatus("unreachable"));
-  }, []);
-
   return (
-    <main>
-      <h1>LessWordPress</h1>
-      <p>Builder API: {builderApiStatus}</p>
-    </main>
+    <MemberSignInGate>
+      <Routes>
+        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route element={<RootShellLayout />}>
+          <Route path="*" element={<PageNotFound />} />
+        </Route>
+      </Routes>
+    </MemberSignInGate>
   );
 }
