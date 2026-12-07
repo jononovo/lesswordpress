@@ -59,15 +59,17 @@ export interface SiteToRender {
   folder: SiteFolder;
   /** Null when the folder has no `config.json` or it isn't valid JSON. */
   config: SiteConfig | null;
+  /** The install's Cloudflare Turnstile site key, which forms show their spam check with. Publish sets it. */
+  turnstileSiteKey: string | undefined;
 }
 
-export async function openSiteToRender(folder: SiteFolder): Promise<SiteToRender> {
+export async function openSiteToRender(folder: SiteFolder, turnstileSiteKey?: string): Promise<SiteToRender> {
   const raw = await folder.readTextFile("config.json");
-  if (!raw) return { folder, config: null };
+  if (!raw) return { folder, config: null, turnstileSiteKey };
   try {
-    return { folder, config: JSON.parse(raw) as SiteConfig };
+    return { folder, config: JSON.parse(raw) as SiteConfig, turnstileSiteKey };
   } catch {
-    return { folder, config: null };
+    return { folder, config: null, turnstileSiteKey };
   }
 }
 

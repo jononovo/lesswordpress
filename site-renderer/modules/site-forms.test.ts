@@ -41,6 +41,17 @@ describe("form modules", () => {
     expect(withOptions).toMatch(/<input type="text" name="website" tabindex="-1" autocomplete="off" style="[^"]+" aria-hidden="true"><button type="submit">Send message<\/button><\/form>$/);
   });
 
+  it("carry the Turnstile site key when the site is published with one", async () => {
+    const site = await openSiteToRender(
+      createInMemorySiteFolder({ "config.json": JSON.stringify({ id: "codejika" }) }),
+      "0x4AAAAAAA-test-site-key",
+    );
+    expect(await contactForm.renderHtml({}, { site, pagePath: "contact" })).toMatch(
+      /^<form [^>]* data-page-path="contact" data-turnstile-site-key="0x4AAAAAAA-test-site-key">/,
+    );
+    expect(await contactForm.renderHtml({}, await siteContext("contact"))).not.toContain("data-turnstile-site-key");
+  });
+
   it("start the funder form's giving range at 'Prefer not to say'", async () => {
     expect(await funderInquiryForm.renderHtml({}, await siteContext("give"))).toContain(
       '<select name="amountRange"><option value="unspecified" selected>Prefer not to say</option>',

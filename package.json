@@ -10,11 +10,15 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "typecheck": "wrangler types && tsc -b",
-    "test": "vitest run"
+    "build": "vite build && vite build --config cli/vite.config.ts",
+    "generate-worker-types": "wrangler types --include-env=false worker-runtime-types.d.ts && wrangler types -c published-site-worker/wrangler.jsonc --include-runtime=false --strict-vars=false --env-interface PublishedSiteWorkerEnv published-site-worker/published-site-worker-env.d.ts",
+    "typecheck": "npm run generate-worker-types && tsc -b",
+    "test": "vitest run",
+    "generate-database-migration": "drizzle-kit generate",
+    "lesswordpress": "node --env-file-if-exists=.env dist/cli/lesswordpress-cli.js"
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
     "js-yaml": "^3.14.2",
     "node-html-parser": "^7.1.0",
@@ -24,7 +28,8 @@
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "unified": "^11.0.5"
+    "unified": "^11.0.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
@@ -34,6 +39,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",

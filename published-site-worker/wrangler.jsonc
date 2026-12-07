@@ -1,0 +1,26 @@
+// Builds and types the script every published site runs, and runs it locally:
+//   npx wrangler dev -c published-site-worker/wrangler.jsonc --assets <built site folder>
+// Published sites get their real bindings and file settings from Publish (site-publisher/).
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "lesswordpress-published-site",
+  "main": "published-site-worker-entry.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lesswordpress",
+      "migrations_dir": "../database/migrations"
+    }
+  ],
+  "send_email": [{ "name": "FORM_EMAIL" }],
+  "vars": {
+    "SITE_ID": "local-site",
+    "SITE_DISPLAY_NAME": "Local site",
+    "FORM_NOTIFICATION_TO": "",
+    "FORM_NOTIFICATION_FROM": "",
+    "FORM_NOTIFICATION_SUBJECT": "",
+    "TURNSTILE_SECRET_KEY": "",
+    "IP_HASH_SALT": "local-development-salt"
+  }
+}

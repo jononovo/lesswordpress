@@ -1,11 +1,15 @@
 {
   "compilerOptions": {
-    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.builder-worker.tsbuildinfo",
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.workers.tsbuildinfo",
     "target": "ES2022",
-    "lib": ["ES2023"],
+    "lib": [
+      "ES2023"
+    ],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "types": [],
+    "types": [
+      "vite/client"
+    ],
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -14,5 +18,11 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["builder-worker", "worker-configuration.d.ts"]
+  "include": [
+    "builder-worker",
+    "published-site-worker",
+    "database",
+    "site-publisher",
+    "worker-runtime-types.d.ts"
+  ]
 }

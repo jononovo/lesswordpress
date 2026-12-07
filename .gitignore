@@ -5,4 +5,6 @@ dist/
 *.tsbuildinfo
 *.log
 .DS_Store
-worker-configuration.d.ts
+worker-runtime-types.d.ts
+published-site-worker/published-site-worker-env.d.ts
+.env

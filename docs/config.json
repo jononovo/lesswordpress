@@ -1,0 +1,71 @@
+{
+  "id": "docs",
+  "displayName": "Documentation",
+  "brand": {
+    "name": "LessWordPress Docs",
+    "tagline": "How to build a LessWordPress site and publish it on your own Cloudflare account.",
+    "identityLine": null,
+    "logo": {
+      "primary": "/images/zap.svg",
+      "favicon": "/images/zap.svg"
+    },
+    "supportEmail": null
+  },
+  "meta": {
+    "defaultTitle": "LessWordPress Documentation",
+    "titleTemplate": "%s · LessWordPress Docs",
+    "defaultDescription": "Documentation for LessWordPress, the free alternative to WordPress that runs on your own Cloudflare account.",
+    "ogImage": null
+  },
+  "theme": {
+    "colors": {
+      "primary": "#171717",
+      "accent": "#b45309",
+      "background": "#ffffff",
+      "foreground": "#171717",
+      "muted": "#525252",
+      "border": "#e5e5e5",
+      "soft-tint": "#fafaf9"
+    },
+    "fonts": {
+      "heading": {
+        "family": "system-ui",
+        "stack": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        "weights": [
+          600,
+          700
+        ],
+        "sizes": {
+          "h1": "2.4rem",
+          "h2": "1.7rem",
+          "h3": "1.25rem",
+          "h4": "1.1rem"
+        }
+      },
+      "body": {
+        "family": "system-ui",
+        "stack": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        "weights": [
+          400,
+          500,
+          600
+        ],
+        "sizes": {
+          "base": "1rem",
+          "small": "0.9rem",
+          "large": "1.1rem"
+        }
+      }
+    },
+    "radius": {
+      "default": "10px",
+      "small": "6px"
+    }
+  },
+  "tracking": {
+    "gaId": null
+  },
+  "markdownPages": {
+    "pageTemplate": "docs"
+  }
+}
