@@ -88,10 +88,9 @@ interface DownloadChoiceRowProps {
   onChange: (checked: boolean) => void;
 }
 
-/** A choice's checkbox, and its tooltip, which hovering or focusing the info button shows. */
+/** A choice's checkbox, and its info button, whose tooltip (the browser's own) says what the choice holds. */
 function DownloadChoiceRow({ label, tooltip, checked, onChange }: DownloadChoiceRowProps) {
   const checkboxId = useId();
-  const tooltipId = `${checkboxId}-tip`;
   return (
     <div className="flex items-start gap-3">
       <input
@@ -101,28 +100,18 @@ function DownloadChoiceRow({ label, tooltip, checked, onChange }: DownloadChoice
         onChange={(changeEvent) => onChange(changeEvent.target.checked)}
         className="mt-1 h-4 w-4 cursor-pointer rounded border-neutral-300 accent-neutral-900"
       />
-      <div className="flex-1">
-        <div className="group relative inline-flex items-center gap-1">
-          <label htmlFor={checkboxId} className="cursor-pointer text-sm font-medium text-neutral-900">
-            {label}
-          </label>
-          <button
-            type="button"
-            aria-describedby={tooltipId}
-            title={tooltip}
-            className="rounded text-neutral-400 hover:text-neutral-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
-          >
-            <Info className="h-3.5 w-3.5" />
-            <span className="sr-only">What does {label} include?</span>
-          </button>
-          <div
-            role="tooltip"
-            id={tooltipId}
-            className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden w-72 rounded-md border border-neutral-200 bg-white p-3 text-xs leading-relaxed text-neutral-700 shadow-lg group-focus-within:block group-hover:block"
-          >
-            {tooltip}
-          </div>
-        </div>
+      <div className="inline-flex items-center gap-1">
+        <label htmlFor={checkboxId} className="cursor-pointer text-sm font-medium text-neutral-900">
+          {label}
+        </label>
+        <button
+          type="button"
+          title={tooltip}
+          className="rounded text-neutral-400 hover:text-neutral-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+        >
+          <Info className="h-3.5 w-3.5" />
+          <span className="sr-only">What does {label} include?</span>
+        </button>
       </div>
     </div>
   );
