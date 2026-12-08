@@ -1,10 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
 import { mergeClassNames } from "./class-names";
 
-type NoticeTone = "info" | "error";
+type NoticeTone = "info" | "warn" | "error";
 
 const NOTICE_TONE_CLASSES: Record<NoticeTone, string> = {
   info: "bg-blue-50 text-blue-900 border-blue-200",
+  warn: "bg-amber-50 text-amber-900 border-amber-200",
   error: "bg-red-50 text-red-900 border-red-200",
 };
 

@@ -4,7 +4,7 @@ import type { SignedInMember } from "../builder-worker-context";
 import { findSiteVersionFile } from "../site-files/site-version-file-records";
 import { findSiteVersion } from "../site-versions/site-version-records";
 import { findBuilderSite, type BuilderSite } from "../sites/site-records";
-import { canDeleteFilePath, canWriteFilePath, denyMessage, hasCapability } from "./role-capability-checks";
+import { canDeleteFilePath, canOpenMasterFiles, canWriteFilePath, denyMessage, hasCapability } from "./role-capability-checks";
 import type { Capability } from "./role-permissions";
 
 /**
@@ -81,7 +81,7 @@ export async function requireWritableSite(
 
 /** Master Files: admins only, as hosted LessWordPress's platform admins. */
 export function requireAdminMember(signedInMember: SignedInMember): void {
-  if (signedInMember.role !== "admin") {
+  if (!canOpenMasterFiles(signedInMember.role)) {
     refuseBuilderRequest(403, { error: "forbidden", message: "Only admins can open Master Files." });
   }
 }

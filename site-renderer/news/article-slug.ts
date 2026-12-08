@@ -6,7 +6,10 @@
  */
 export const ARTICLE_SLUG_MAX_LENGTH = 100;
 
-const ARTICLE_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+/** The slug rule without anchors, as a form field's `pattern` takes it; browsers read it with the `v` flag, so `-` is escaped. */
+export const ARTICLE_SLUG_PATTERN = "[a-z0-9](?:[a-z0-9\\-]*[a-z0-9])?";
+
+const ARTICLE_SLUG_RE = new RegExp(`^${ARTICLE_SLUG_PATTERN}$`);
 
 export function isValidArticleSlug(slug: string): boolean {
   return ARTICLE_SLUG_RE.test(slug) && slug.length <= ARTICLE_SLUG_MAX_LENGTH;

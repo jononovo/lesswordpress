@@ -31,11 +31,6 @@ const ALLOWED_SITE_FILE_EXTENSIONS = new Set([
   "xlsx",
 ]);
 
-/** Files edited as text. Hosted LessWordPress saves text up to 2 MB and takes other files up to 15 MB. */
-const TEXT_SITE_FILE_EXTENSIONS = new Set(["html", "htm", "css", "js", "json", "md", "txt", "svg"]);
-const MAX_TEXT_SITE_FILE_BYTES = 2 * 1024 * 1024;
-const MAX_BINARY_SITE_FILE_BYTES = 15 * 1024 * 1024;
-
 const MAX_SITE_FILE_PATH_LENGTH = 256;
 
 /**
@@ -67,8 +62,3 @@ export const siteFilePathSchema = z.string().transform((inputPath, transformCont
   }
   return checkedPath.filePath;
 });
-
-/** The largest file the builder saves at this path: 2 MB for text, 15 MB for anything else. */
-export function maxSiteFileBytes(filePath: string): number {
-  return TEXT_SITE_FILE_EXTENSIONS.has(publishedSiteFileExtension(filePath)) ? MAX_TEXT_SITE_FILE_BYTES : MAX_BINARY_SITE_FILE_BYTES;
-}

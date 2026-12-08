@@ -1,4 +1,7 @@
-import { useEffect, useRef, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
+import { Button } from "./Button";
+import { Notice } from "./Notice";
 
 interface ModalDialogProps extends Omit<ComponentProps<"form">, "className"> {
   /** True while the dialog's change is being sent: Escape and the backdrop then leave it open. */
@@ -38,5 +41,61 @@ export function ModalDialog({ busy, onClose, children, ...formProps }: ModalDial
         {children}
       </form>
     </dialog>
+  );
+}
+
+/**
+ * A dialog's send: busy while it runs, then the dialog closes, or it stays
+ * open with why the send failed. `submit` is given no send (null) while the
+ * dialog lacks what it needs, so Enter in a field doesn't send it early.
+ */
+export function useModalDialogSend(onClose: () => void) {
+  const [busy, setBusy] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+
+  async function submit(submitEvent: FormEvent<HTMLFormElement>, send: (() => Promise<void>) | null) {
+    submitEvent.preventDefault();
+    if (busy || !send) return;
+    setBusy(true);
+    setSendError(null);
+    try {
+      await send();
+      onClose();
+    } catch (sendFailure) {
+      setSendError(builderApiErrorMessage(sendFailure));
+      setBusy(false);
+    }
+  }
+
+  return { busy, sendError, submit };
+}
+
+interface ModalDialogFooterProps {
+  /** Why the last send failed, or what the dialog still needs, shown above the buttons. */
+  sendError: ReactNode;
+  busy: boolean;
+  /** The submit button works once the dialog has what it needs. */
+  canSubmit: boolean;
+  submitLabel: string;
+  /** The submit button's label while the change is sent, such as "Deleting…". */
+  busyLabel: string;
+  submitVariant?: ComponentProps<typeof Button>["variant"];
+  onCancel: () => void;
+}
+
+/** Hosted's dialog footer: why the last send failed, then Cancel and the submit button, both off while sending. */
+export function ModalDialogFooter({ sendError, busy, canSubmit, submitLabel, busyLabel, submitVariant, onCancel }: ModalDialogFooterProps) {
+  return (
+    <>
+      {sendError && <Notice tone="error">{sendError}</Notice>}
+      <footer className="flex items-center justify-end gap-2 pt-2">
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
+          Cancel
+        </Button>
+        <Button type="submit" variant={submitVariant} disabled={busy || !canSubmit}>
+          {busy ? busyLabel : submitLabel}
+        </Button>
+      </footer>
+    </>
   );
 }

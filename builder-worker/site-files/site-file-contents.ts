@@ -50,3 +50,13 @@ export async function storeSiteFileContent(
 export function readSiteFileContent(siteFiles: R2Bucket, contentHash: string): Promise<R2ObjectBody | null> {
   return siteFiles.get(siteFileContentKey(contentHash));
 }
+
+/**
+ * Headers on every site file the builder answers, by path or by hash: a
+ * site's HTML or SVG opened from the builder never runs its scripts with
+ * the builder's sign-in, and the browser keeps to the type it's given.
+ */
+export const SITE_FILE_SANDBOX_HEADERS = {
+  "Content-Security-Policy": "sandbox",
+  "X-Content-Type-Options": "nosniff",
+} as const;

@@ -35,7 +35,10 @@ describe("Master Files", () => {
   it("shows the shared site files read-only", async () => {
     const response = await builderPlatform.requestAs(ADMIN, "/api/builder/master-files/shared-assets/styles.base.css");
     expect(response.headers.get("content-type")).toBe("text/css; charset=utf-8");
-    expect(await response.text()).toBe(SHARED_SITE_ASSET_FILES["shared-assets/styles.base.css"]);
+    // Not empty, as Vitest makes a stylesheet that vitest.config.ts doesn't load.
+    const sharedStylesheet = SHARED_SITE_ASSET_FILES["shared-assets/styles.base.css"];
+    expect(sharedStylesheet?.length).toBeGreaterThan(0);
+    expect(await response.text()).toBe(sharedStylesheet);
     const saveResponse = await saveMasterFile("shared-assets/styles.base.css", "body {}");
     expect(saveResponse.status).toBe(423);
     expect(await saveResponse.json()).toMatchObject({ error: "site_locked" });
@@ -62,7 +65,7 @@ describe("Master Files", () => {
     expect(notJson.status).toBe(400);
     const badEmail = await saveMasterFile("_platform/email-config.json", JSON.stringify({ recipients: { default: "not-an-email" } }));
     expect(badEmail.status).toBe(400);
-    expect((await badEmail.json<{ error: string }>()).error).toMatch(/^_platform\/email-config\.json: recipients\.default:/);
+    expect((await badEmail.json<{ error: string }>()).error).toMatch(/^recipients\.default: /);
     expect(await readEmailSettings()).toEqual(savedSettings);
     expect((await saveMasterFile("_platform/apis.json", "{}")).status).toBe(404);
     expect((await saveMasterFile("_platform/email-config.json", "{}", EDITOR)).status).toBe(403);
