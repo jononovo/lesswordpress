@@ -151,10 +151,10 @@ describe("sharing a preview of the draft", () => {
     });
   });
 
-  it("shows the API's answer before the site's first upload, and says when Cloudflare gave no link", async () => {
-    const firstUploadRefusal = "Publish the site once before sharing a preview: a site's first upload goes live.";
-    await fakeBuilderApi(() => Response.json({ error: firstUploadRefusal }, { status: 409 }));
-    expect(builderApiErrorMessage(await shareSiteDraftPreview("acme").catch((shareFailure: unknown) => shareFailure))).toBe(firstUploadRefusal);
+  it("shows the API's refusal as it comes, and says when Cloudflare gave no link", async () => {
+    const apiRefusal = "Publishing needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.";
+    await fakeBuilderApi(() => Response.json({ error: apiRefusal }, { status: 503 }));
+    expect(builderApiErrorMessage(await shareSiteDraftPreview("acme").catch((shareFailure: unknown) => shareFailure))).toBe(apiRefusal);
 
     vi.unstubAllGlobals();
     await fakeBuilderApi(publishedVersionAnswer(null));

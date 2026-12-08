@@ -38,19 +38,15 @@ function sendJson(requestBody: unknown): RequestInit {
   return { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(requestBody) };
 }
 
-/** A Cloudflare account where the site's Worker exists (or not yet), with example.org as a zone. */
-function answerForAccount(publishedSiteWorkerExists: boolean) {
+/** A Cloudflare account where the site's Worker exists, with example.org as a zone. */
+function answerForAccount() {
   return (apiCall: RecordedCloudflareApiCall) => {
     const { pathname } = apiCall.url;
     if (pathname.endsWith("/assets-upload-session")) return { result: { jwt: "upload-token", buckets: [["needed-hash"]] } };
     if (pathname.endsWith("/workers/assets/upload")) return { httpStatus: 201, result: { jwt: "completion-token" } };
     if (pathname.endsWith("/d1/database/lesswordpress")) return { result: { uuid: "d1-database-id" } };
     if (pathname.endsWith("/versions")) return { result: { id: CLOUDFLARE_VERSION_ID } };
-    if (pathname.includes("/workers/workers/")) {
-      return publishedSiteWorkerExists
-        ? { result: { subdomain: { preview_url_suffix: "-lesswordpress-site.owner.workers.dev" } } }
-        : { httpStatus: 404, errors: [{ code: 10007, message: "workers.api.error.script_not_found" }] };
-    }
+    if (pathname.includes("/workers/workers/")) return { result: { subdomain: { preview_url_suffix: "-lesswordpress-site.owner.workers.dev" } } };
     if (pathname.endsWith("/workers/domains") && apiCall.method === "GET") return { result: [] };
     if (pathname === "/client/v4/zones") return { result: [{ id: "zone-1" }] };
     return { result: {} };
@@ -60,7 +56,7 @@ function answerForAccount(publishedSiteWorkerExists: boolean) {
 describe("publishing a site from the builder", () => {
   it("opens Cloudflare's upload session with the browser's manifest and answers what it needs", async () => {
     await builderPlatform.createSiteAs(ADMIN, "session-site");
-    const recordedCalls = fakeCloudflareApi(answerForAccount(true));
+    const recordedCalls = fakeCloudflareApi(answerForAccount());
     const manifest = { "/index.html": { hash: "a".repeat(32), size: 120 }, "/images/logo.png": { hash: "b".repeat(32), size: 4 } };
 
     const response = await publishRequest(EDITOR, "session-site", "assets-upload-session", sendJson({ manifest }));
@@ -74,7 +70,7 @@ describe("publishing a site from the builder", () => {
 
   it("passes a bucket on to Cloudflare unread, with the upload token", async () => {
     await builderPlatform.createSiteAs(ADMIN, "bucket-site");
-    const recordedCalls = fakeCloudflareApi(answerForAccount(true));
+    const recordedCalls = fakeCloudflareApi(answerForAccount());
     const bucketForm = new FormData();
     bucketForm.append("needed-hash", new File([btoa("<h1>Home</h1>")], "needed-hash", { type: "text/html; charset=utf-8" }), "needed-hash");
     const bucketRequest = new Request("http://localhost/", { method: "POST", body: bucketForm });
@@ -101,7 +97,7 @@ describe("publishing a site from the builder", () => {
         recipients: { default: "office@example.org", bySite: { "live-site": "head@example.org" } },
       }),
     });
-    const recordedCalls = fakeCloudflareApi(answerForAccount(true));
+    const recordedCalls = fakeCloudflareApi(answerForAccount());
 
     const response = await publishRequest(
       EDITOR,
@@ -152,7 +148,7 @@ describe("publishing a site from the builder", () => {
     await builderPlatform.createSiteAs(ADMIN, "draft-online");
     const saveResponse = await builderPlatform.putFileAs(EDITOR, "/api/builder/sites/draft-online/files/pages/index.html", "<h1>Draft</h1>");
     const { draftVersion } = await saveResponse.json<{ draftVersion: string }>();
-    fakeCloudflareApi(answerForAccount(true));
+    fakeCloudflareApi(answerForAccount());
     const response = await publishRequest(
       EDITOR,
       "draft-online",
@@ -166,7 +162,7 @@ describe("publishing a site from the builder", () => {
     await builderPlatform.createSiteAs(ADMIN, "preview-site");
     const saveResponse = await builderPlatform.putFileAs(EDITOR, "/api/builder/sites/preview-site/files/pages/index.html", "<h1>Draft</h1>");
     const { draftVersion } = await saveResponse.json<{ draftVersion: string }>();
-    const recordedCalls = fakeCloudflareApi(answerForAccount(true));
+    const recordedCalls = fakeCloudflareApi(answerForAccount());
 
     const response = await publishRequest(EDITOR, "preview-site", "versions", sendJson({ siteVersion: draftVersion, assetsCompletionToken: "t", makeLive: false }));
 
@@ -176,16 +172,9 @@ describe("publishing a site from the builder", () => {
     expect(previewEntry).toMatchObject({ action: "published-site.preview", target: draftVersion });
   });
 
-  it("refuses a preview before the site's first publish, which goes live", async () => {
-    const { liveVersion } = await builderPlatform.createSiteAs(ADMIN, "unpublished-preview");
-    fakeCloudflareApi(answerForAccount(false));
-    const response = await publishRequest(EDITOR, "unpublished-preview", "versions", sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: false }));
-    expect(response.status).toBe(409);
-  });
-
   it("needs version.publish and the Cloudflare settings, but not an unlocked site", async () => {
     const { liveVersion } = await builderPlatform.createSiteAs(ADMIN, "publish-gates");
-    fakeCloudflareApi(answerForAccount(true));
+    fakeCloudflareApi(answerForAccount());
     const versionBody = sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: true, liveVersionChangeCount: 0 });
     expect((await publishRequest(NEWS_CONTRIBUTOR, "publish-gates", "versions", versionBody)).status).toBe(403);
     expect((await publishRequest(EDITOR, "publish-gates", "versions", versionBody, { ...PUBLISHING_SETTINGS, CLOUDFLARE_API_TOKEN: "" })).status).toBe(503);
@@ -197,7 +186,7 @@ describe("publishing a site from the builder", () => {
     const { liveVersion } = await builderPlatform.createSiteAs(ADMIN, "online-site");
     expect(await builderPlatform.findSite("online-site")).toMatchObject({ liveVersionChangeCount: 0, onlineLiveVersionChangeCount: null });
     await builderPlatform.sendJsonAs(NEWS_CONTRIBUTOR, "POST", "/api/builder/sites/online-site/news", { title: "Open day", slug: "open-day" });
-    fakeCloudflareApi(answerForAccount(true));
+    fakeCloudflareApi(answerForAccount());
     const putOnline = (liveVersionChangeCount: number) =>
       publishRequest(EDITOR, "online-site", "versions", sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: true, liveVersionChangeCount }));
 
@@ -211,23 +200,15 @@ describe("publishing a site from the builder", () => {
     expect(siteRecord).toMatchObject({ liveVersionChangeCount: 1, onlineLiveVersionChangeCount: 0 });
   });
 
-  it("refuses a change count ahead of the site's, and records nothing for a preview or a failed deploy", async () => {
+  it("records nothing as online for a preview or a failed deploy", async () => {
     const { liveVersion } = await builderPlatform.createSiteAs(ADMIN, "not-online-site");
-    fakeCloudflareApi(answerForAccount(true));
-    const aheadResponse = await publishRequest(
-      EDITOR,
-      "not-online-site",
-      "versions",
-      sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: true, liveVersionChangeCount: 1 }),
-    );
-    expect(aheadResponse.status).toBe(409);
-    expect(await aheadResponse.json()).toEqual({ error: "The live version has had 0 changes, not 1." });
+    fakeCloudflareApi(answerForAccount());
     const previewResponse = await publishRequest(EDITOR, "not-online-site", "versions", sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: false }));
     expect(previewResponse.status).toBe(200);
 
     vi.restoreAllMocks();
     fakeCloudflareApi((apiCall) =>
-      apiCall.url.pathname.endsWith("/deployments") ? { httpStatus: 500, errors: [{ code: 10013, message: "deploy failed" }] } : answerForAccount(true)(apiCall),
+      apiCall.url.pathname.endsWith("/deployments") ? { httpStatus: 500, errors: [{ code: 10013, message: "deploy failed" }] } : answerForAccount()(apiCall),
     );
     const failedResponse = await publishRequest(
       EDITOR,

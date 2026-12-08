@@ -6,7 +6,6 @@ import { publishUploadedSiteVersion } from "../../site-publisher/publish-static-
 import { openPublishedSiteAssetsUploadSession, uploadPublishedSiteAssetsBucket } from "../../site-publisher/published-site-assets-upload";
 import { PUBLISHED_SITE_WORKER_MODULE_CODE } from "../../site-publisher/published-site-worker-module-code";
 import { publishedSiteWorkerNameForSite } from "../../site-publisher/published-site-worker-name";
-import { publishedSiteWorkerExists } from "../../site-publisher/published-site-worker-script";
 import { auditLogEntryStatement } from "../audit-log/audit-log-entries";
 import { refuseBuilderRequest } from "../builder-route-refusal";
 import { refuseInvalidBuilderRequest } from "../builder-request-validation";
@@ -19,16 +18,8 @@ import { siteRouteParamsSchema } from "../sites/site-ids";
 import { publishedSiteInstallSettings } from "./published-site-install-settings";
 import { findWorkersDevSubdomain } from "./workers-dev-subdomain";
 
-/** Cloudflare's static asset limits: 20,000 files a version, 25 MiB a file. */
-const MAX_PUBLISHED_SITE_FILES = 20_000;
-const MAX_PUBLISHED_SITE_FILE_BYTES = 25 * 1024 * 1024;
-
-const publishedSiteAssetsManifestSchema = z
-  .record(
-    z.string().startsWith("/").max(1024),
-    z.object({ hash: z.string().regex(/^[0-9a-f]{32}$/), size: z.number().int().min(0).max(MAX_PUBLISHED_SITE_FILE_BYTES) }),
-  )
-  .refine((manifest) => Object.keys(manifest).length <= MAX_PUBLISHED_SITE_FILES, `A site holds at most ${MAX_PUBLISHED_SITE_FILES} files`);
+/** The built site's manifest (path → hash, size), passed on to Cloudflare, which checks it against its own limits. */
+const publishedSiteAssetsManifestSchema = z.record(z.string(), z.object({ hash: z.string(), size: z.number() }));
 
 const uploadedSiteVersionSchema = z.object({
   /** The builder version the browser built, which a live upload must be the live version. */
@@ -108,18 +99,10 @@ export const publishedSiteRoutes = new Hono<BuilderWorkerContext>()
       const uploadedSiteVersion = c.req.valid("json");
       const { siteVersion, assetsCompletionToken, redirectsFileContent, makeLive } = uploadedSiteVersion;
       await requireSiteVersion(database, site, siteVersion);
-      if (uploadedSiteVersion.makeLive) {
-        if (siteVersion !== site.liveVersion) {
-          refuseBuilderRequest(409, { error: "Only the live version goes online. Publish the draft or restore the version first." });
-        }
-        if (uploadedSiteVersion.liveVersionChangeCount > site.liveVersionChangeCount) {
-          refuseBuilderRequest(409, { error: `The live version has had ${site.liveVersionChangeCount} changes, not ${uploadedSiteVersion.liveVersionChangeCount}.` });
-        }
+      if (makeLive && siteVersion !== site.liveVersion) {
+        refuseBuilderRequest(409, { error: "Only the live version goes online. Publish the draft or restore the version first." });
       }
       const installSettings = await publishedSiteInstallSettings(c.env, site.id);
-      if (!makeLive && !(await publishedSiteWorkerExists(credentials, publishedSiteWorkerNameForSite(site.id)))) {
-        refuseBuilderRequest(409, { error: "Publish the site once before sharing a preview: a site's first upload goes live." });
-      }
 
       const publication = await publishUploadedSiteVersion(credentials, {
         siteId: site.id,
