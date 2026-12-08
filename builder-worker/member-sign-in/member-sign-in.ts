@@ -44,15 +44,8 @@ async function findSignedInEmail(request: Request, builderWorkerEnv: BuilderWork
   return normalizeMemberEmail(verifiedEmail);
 }
 
-/** Both Access settings, or undefined when neither is set; one without the other is a setup mistake. */
+/** Both Access settings, or undefined until both are set. */
 function readAccessApplicationSettings(builderWorkerEnv: BuilderWorkerEnv): AccessApplicationSettings | undefined {
   const { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_APPLICATION_AUDIENCE: applicationAudience } = builderWorkerEnv;
-  if (!teamDomain && !applicationAudience) return undefined;
-  if (!teamDomain || !applicationAudience) {
-    refuseBuilderRequest(500, {
-      error: "sign_in_not_set_up",
-      message: "Set both ACCESS_TEAM_DOMAIN and ACCESS_APPLICATION_AUDIENCE.",
-    });
-  }
-  return { teamDomain, applicationAudience };
+  return teamDomain && applicationAudience ? { teamDomain, applicationAudience } : undefined;
 }

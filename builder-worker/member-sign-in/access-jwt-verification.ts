@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, errors, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 /** The Cloudflare Access application in front of the builder. */
 export interface AccessApplicationSettings {
@@ -35,18 +35,7 @@ export async function verifyAccessJwtEmail(
       algorithms: ["RS256"],
     });
     return typeof payload.email === "string" ? payload.email : null;
-  } catch (verificationError) {
-    if (isRejectedToken(verificationError)) return null;
-    throw verificationError;
+  } catch {
+    return null;
   }
-}
-
-/** A token that failed a check, as opposed to the certificates being unreachable or unreadable, which is the builder's problem. */
-function isRejectedToken(verificationError: unknown): boolean {
-  return (
-    verificationError instanceof errors.JOSEError &&
-    !(verificationError instanceof errors.JWKSTimeout) &&
-    !(verificationError instanceof errors.JWKSInvalid) &&
-    verificationError.code !== errors.JOSEError.code
-  );
 }
