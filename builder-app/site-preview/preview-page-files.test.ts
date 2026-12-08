@@ -91,4 +91,22 @@ describe("a preview page carrying its own files", () => {
     const [, importedModuleUrl] = /from "(data:[^"]+)"/.exec(videoScript.text) ?? [];
     expect(readDataUrl(importedModuleUrl).text).toBe(SHARED_SITE_ASSET_FILES["shared-assets/youtube-video-addresses.js"]);
   });
+
+  it("loads each file from its address outside the page when given one, all but module scripts and their imports", async () => {
+    const page = new DOMParser().parseFromString(
+      '<!DOCTYPE html><html><head><link rel="stylesheet" href="/shared-assets/news.css"><script type="module" src="/shared-assets/site-video.js"></script>' +
+        '<style>.hero { background: url("/images/my%20hero.jpg"); }</style></head>' +
+        '<body><img src="/images/logo.png" srcset="/images/logo.png 1x, /images/logo@2x.png 2x"><a href="/downloads/clip.mp4">Clip</a></body></html>',
+      "text/html",
+    );
+    await inlinePreviewPageFiles(page, "/", SITE_FOLDER, ({ kind, filePath }) => `outside/${kind}/${filePath}`);
+    expect(page.querySelector("link")!.getAttribute("href")).toBe("outside/shared/shared-assets/news.css");
+    expect(page.querySelector("style")!.textContent).toBe('.hero { background: url("outside/public/images/my hero.jpg"); }');
+    expect(page.querySelector("img")!.getAttribute("src")).toBe("outside/public/images/logo.png");
+    expect(page.querySelector("img")!.getAttribute("srcset")).toBe("outside/public/images/logo.png 1x, outside/public/images/logo@2x.png 2x");
+    expect(page.querySelector("a")!.getAttribute("href")).toBe("/downloads/clip.mp4");
+    const videoScript = readDataUrl(page.querySelector("script")!.getAttribute("src"));
+    const [, importedModuleUrl] = /from "(data:[^"]+)"/.exec(videoScript.text) ?? [];
+    expect(readDataUrl(importedModuleUrl).text).toBe(SHARED_SITE_ASSET_FILES["shared-assets/youtube-video-addresses.js"]);
+  });
 });

@@ -22,6 +22,15 @@ const textDecoder = new TextDecoder();
 /** A site file's bytes stay the same object while its content is kept, so each file is encoded once, not on every redraw. */
 const base64ByFileContent = new WeakMap<Uint8Array, string>();
 
+/** A file the published site serves: one LessWordPress shares with every site (`shared-assets/…`), or one of the site's public files (`images/…`, `downloads/…`), by its path in the site. */
+export interface ServedSiteFile {
+  kind: "shared" | "public";
+  filePath: string;
+}
+
+/** The address a page loads a served file from when the file isn't put in the page, such as the file's place in a download. */
+export type FileAddressOutsidePage = (servedFile: ServedSiteFile) => string;
+
 /**
  * Puts every file a preview page uses into the page itself. The preview's
  * frame is sandboxed away from the builder, so nothing it asked the
@@ -31,9 +40,19 @@ const base64ByFileContent = new WeakMap<Uint8Array, string>();
  * as the published site types it. Stylesheets carry their `url()`s and
  * `@import`s, and module scripts their imports, the same way. Addresses on
  * other sites, such as Google Fonts, stay as they are.
+ *
+ * Given `fileAddressOutsidePage`, as the download's offline viewer gives
+ * it, the page loads each served file from that address instead, all but
+ * module scripts and their imports: a browser loads a module only from an
+ * address it may fetch, which a file on the computer isn't.
  */
-export async function inlinePreviewPageFiles(page: Document, pageAddress: string, siteFolder: SiteFolder): Promise<void> {
-  const fileInlining = previewFileInlining(siteFolder);
+export async function inlinePreviewPageFiles(
+  page: Document,
+  pageAddress: string,
+  siteFolder: SiteFolder,
+  fileAddressOutsidePage?: FileAddressOutsidePage,
+): Promise<void> {
+  const fileInlining = previewFileInlining(siteFolder, fileAddressOutsidePage);
   const inlinings: Promise<void>[] = [];
   const inlineAttribute = (element: Element, attribute: string, inline: (attributeValue: string) => Promise<string | null>) => {
     inlinings.push(
@@ -53,11 +72,11 @@ export async function inlinePreviewPageFiles(page: Document, pageAddress: string
   for (const [selector, attribute] of FILE_ATTRIBUTES_BY_SELECTOR) {
     for (const element of page.querySelectorAll(selector)) {
       const asModule = element.localName === "script" && element.getAttribute("type") === "module";
-      inlineAttribute(element, attribute, (reference) => fileInlining.dataUrlFor(reference, pageAddress, asModule));
+      inlineAttribute(element, attribute, (reference) => fileInlining.fileReferenceFor(reference, pageAddress, asModule));
     }
   }
   for (const element of page.querySelectorAll("img[srcset], source[srcset]")) {
-    inlineAttribute(element, "srcset", (srcset) => inlineSrcset(srcset, (reference) => fileInlining.dataUrlFor(reference, pageAddress)));
+    inlineAttribute(element, "srcset", (srcset) => inlineSrcset(srcset, (reference) => fileInlining.fileReferenceFor(reference, pageAddress)));
   }
   for (const element of page.querySelectorAll("[style]")) {
     inlineAttribute(element, "style", (styleText) => fileInlining.inlineCss(styleText, pageAddress));
@@ -76,50 +95,58 @@ export async function inlinePreviewPageFiles(page: Document, pageAddress: string
  * `inliningSitePaths` are the stylesheets and modules it's inside, so one
  * that leads back to them keeps that reference instead of going round.
  */
-function previewFileInlining(siteFolder: SiteFolder) {
-  async function dataUrlFor(reference: string, baseAddress: string, asModule = false, inliningSitePaths: readonly string[] = []): Promise<string | null> {
+function previewFileInlining(siteFolder: SiteFolder, fileAddressOutsidePage: FileAddressOutsidePage | undefined) {
+  /** What the page refers to a file by instead: a data: URL with the file in it, or its address outside the page; null keeps the reference as it is. */
+  async function fileReferenceFor(reference: string, baseAddress: string, asModule = false, inliningSitePaths: readonly string[] = []): Promise<string | null> {
     const fileReference = resolvePageReference(reference, baseAddress);
     if (!fileReference || !("sitePath" in fileReference) || inliningSitePaths.includes(fileReference.sitePath)) return null;
     const { sitePath } = fileReference;
-    const servedFile = await readServedFile(siteFolder, sitePath);
+    const servedFile = servedSiteFileAt(sitePath);
     if (!servedFile) return null;
+    if (fileAddressOutsidePage && !asModule) return fileAddressOutsidePage(servedFile);
+    const content = await readServedFileContent(siteFolder, servedFile);
+    if (!content) return null;
     const contentType = publishedSiteFileContentType(servedFile.filePath);
     const fileInliningSitePaths = [...inliningSitePaths, sitePath];
     if (servedFile.filePath.endsWith(".css")) {
-      return textDataUrl(contentType, await inlineCss(textOf(servedFile.content), sitePath, fileInliningSitePaths));
+      return textDataUrl(contentType, await inlineCss(textOf(content), sitePath, fileInliningSitePaths));
     }
-    if (asModule) return textDataUrl(contentType, await inlineModuleImports(textOf(servedFile.content), sitePath, fileInliningSitePaths));
-    return typeof servedFile.content === "string" ? textDataUrl(contentType, servedFile.content) : bytesDataUrl(contentType, servedFile.content);
+    if (asModule) return textDataUrl(contentType, await inlineModuleImports(textOf(content), sitePath, fileInliningSitePaths));
+    return typeof content === "string" ? textDataUrl(contentType, content) : bytesDataUrl(contentType, content);
   }
 
   async function inlineCss(cssText: string, cssAddress: string, inliningSitePaths: readonly string[] = []): Promise<string> {
     const cssWithImports = await replaceAsync(cssText, CSS_IMPORT_PATTERN, async (cssImport, doubleQuoted, singleQuoted) => {
-      const importedDataUrl = await dataUrlFor(doubleQuoted ?? singleQuoted ?? "", cssAddress, false, inliningSitePaths);
-      return importedDataUrl ? `@import url("${importedDataUrl}")` : cssImport;
+      const importedFileReference = await fileReferenceFor(doubleQuoted ?? singleQuoted ?? "", cssAddress, false, inliningSitePaths);
+      return importedFileReference ? `@import url("${importedFileReference}")` : cssImport;
     });
     return replaceAsync(cssWithImports, CSS_URL_PATTERN, async (cssUrl, doubleQuoted, singleQuoted, unquoted) => {
-      const fileDataUrl = await dataUrlFor(doubleQuoted ?? singleQuoted ?? unquoted ?? "", cssAddress, false, inliningSitePaths);
-      return fileDataUrl ? `url("${fileDataUrl}")` : cssUrl;
+      const urlFileReference = await fileReferenceFor(doubleQuoted ?? singleQuoted ?? unquoted ?? "", cssAddress, false, inliningSitePaths);
+      return urlFileReference ? `url("${urlFileReference}")` : cssUrl;
     });
   }
 
   async function inlineModuleImports(scriptText: string, scriptAddress: string, inliningSitePaths: readonly string[] = []): Promise<string> {
     return replaceAsync(scriptText, MODULE_SPECIFIER_PATTERN, async (moduleImport, keyword, spacing, quote, specifier) => {
-      const moduleDataUrl = await dataUrlFor(specifier ?? "", scriptAddress, true, inliningSitePaths);
+      const moduleDataUrl = await fileReferenceFor(specifier ?? "", scriptAddress, true, inliningSitePaths);
       return moduleDataUrl ? `${keyword}${spacing}${quote}${moduleDataUrl}${quote}` : moduleImport;
     });
   }
 
-  return { dataUrlFor, inlineCss, inlineModuleImports };
+  return { fileReferenceFor, inlineCss, inlineModuleImports };
 }
 
-/** The file the published site serves at a path: one of the site's public files, or one LessWordPress shares with every site. */
-async function readServedFile(siteFolder: SiteFolder, sitePath: string): Promise<{ filePath: string; content: Uint8Array | string } | null> {
+/** The file the published site serves at a path, if it serves one there: one LessWordPress shares with every site, or one of the site's public files. */
+function servedSiteFileAt(sitePath: string): ServedSiteFile | null {
   const filePath = sitePath.slice(1);
-  if (Object.hasOwn(SHARED_SITE_ASSET_FILES, filePath)) return { filePath, content: SHARED_SITE_ASSET_FILES[filePath]! };
+  if (Object.hasOwn(SHARED_SITE_ASSET_FILES, filePath)) return { kind: "shared", filePath };
   const publicFilePath = publicSiteFilePathAt(sitePath);
-  const content = publicFilePath && (await siteFolder.readBinaryFile(publicFilePath));
-  return content ? { filePath, content } : null;
+  return publicFilePath ? { kind: "public", filePath: publicFilePath } : null;
+}
+
+/** A served file's content: a shared file's text, or a public file's bytes from the site folder, which may not have it. */
+async function readServedFileContent(siteFolder: SiteFolder, servedFile: ServedSiteFile): Promise<Uint8Array | string | null> {
+  return servedFile.kind === "shared" ? SHARED_SITE_ASSET_FILES[servedFile.filePath]! : siteFolder.readBinaryFile(servedFile.filePath);
 }
 
 /**

@@ -40,7 +40,17 @@ export function addPreviewNavigationScript(page: Document): void {
 
 /** The link a message from the preview's frame asks the builder to follow; null for any other message. */
 export function previewLinkHrefIn(messageData: unknown): string | null {
+  return linkHrefInPreviewMessage(messageData, PREVIEW_LINK_MESSAGE_TYPE);
+}
+
+/** `previewLinkHrefIn` as a script, for a page that follows a preview page's links itself: the download's offline viewer. */
+export function previewLinkHrefInScript(): string {
+  return `(messageData) => (${linkHrefInPreviewMessage})(messageData, ${JSON.stringify(PREVIEW_LINK_MESSAGE_TYPE)})`;
+}
+
+/** Uses nothing outside itself, so a script can carry it as it is. */
+function linkHrefInPreviewMessage(messageData: unknown, linkMessageType: string): string | null {
   if (typeof messageData !== "object" || messageData === null) return null;
   const { type, href } = messageData as Record<string, unknown>;
-  return type === PREVIEW_LINK_MESSAGE_TYPE && typeof href === "string" ? href : null;
+  return type === linkMessageType && typeof href === "string" ? href : null;
 }
