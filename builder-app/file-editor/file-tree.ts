@@ -46,6 +46,11 @@ export function folderPathOf(filePath: string): string {
   return filePath.split("/").slice(0, -1).join("/");
 }
 
+/** A file's name without its folder: `pages/news/hello.md` → `hello.md`. */
+export function fileNameOf(filePath: string): string {
+  return filePath.slice(filePath.lastIndexOf("/") + 1);
+}
+
 /** Every folder a file is in, outermost first, which the tree opens to show it: `pages/news/hello.md` → `pages`, `pages/news`. */
 export function folderPathsOf(filePath: string): string[] {
   const pathParts = filePath.split("/").filter(Boolean);

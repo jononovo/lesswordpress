@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Input } from "../builder-ui/Input";
 import { ModalDialog, ModalDialogFooter, useModalDialogSend } from "../builder-ui/ModalDialog";
-import { folderPathOf, parentFolderLabel, parentFolderMovePath } from "./file-tree";
+import { fileNameOf, folderPathOf, parentFolderLabel, parentFolderMovePath } from "./file-tree";
 
 interface MoveFileDialogProps {
   filePath: string;
@@ -49,7 +49,7 @@ export function MoveToSubfolderDialog({ filePath, subfolderPaths, onClose, onMov
   const subfolderChoiceName = useId();
   const [pickedFolderPath, setPickedFolderPath] = useState<string | null>(null);
   const fileMove = useModalDialogSend(onClose);
-  const fileName = filePath.slice(filePath.lastIndexOf("/") + 1);
+  const fileName = fileNameOf(filePath);
   return (
     <ModalDialog
       busy={fileMove.busy}
@@ -97,7 +97,7 @@ export function MoveToSubfolderDialog({ filePath, subfolderPaths, onClose, onMov
 /** Hosted's "Rename file": a new name in the same folder, checked as it's typed. */
 export function RenameFileDialog({ filePath, existingPaths, onClose, onMove }: MoveFileDialogProps & { existingPaths: string[] }) {
   const folderPath = folderPathOf(filePath);
-  const originalName = filePath.slice(filePath.lastIndexOf("/") + 1);
+  const originalName = fileNameOf(filePath);
   const [fileName, setFileName] = useState(originalName);
   const fileMove = useModalDialogSend(onClose);
 
