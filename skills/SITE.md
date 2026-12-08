@@ -151,6 +151,7 @@ The modules are `contact-form`, `funder-inquiry-form`, `news-list`, `explainer-v
 - **A page that names a missing template, or a template without `<div data-slot="page-body">`, isn't found.**
 - **Without `pages/news_article_template.html`, or without `<div data-slot="news-body"></div>` in it, no article is found.**
 - **An article without `title` or `date` in its front matter is hidden.** Check the front matter first when one is missing.
+- **Front matter that doesn't parse hides its page or article, without a warning.** The usual cause is a colon and a space inside a value (`description: Steps: one, two`): reword it, or put the value in quotes.
 - **An article's file name is its address:** lowercase letters, numbers and hyphens. Renaming a published article breaks links to it; add a redirect from the old address.
 - **A page beats a redirect with the same address, and an HTML page beats a markdown page.**
 - **Each file can be up to 25 MiB, and a site can have up to 20,000 files,** pages and images included.

@@ -11,7 +11,7 @@ LessWordPress is a free alternative to WordPress. You run it on your own Cloudfl
 - **Each site is published as plain files on Cloudflare.** Visits are served straight from those files, so they're free and unlimited.
 - **Forms post to a small Worker.** It saves each message in your Cloudflare D1 database and emails it to the site's notification address.
 
-For now, you or your agent edit the site's files directly; a builder for your team comes later.
+Your team edits sites in [the builder](/the-builder), a web app on your account with an AI assistant, or your agent edits the site's files directly.
 
 Pick a section from the menu, or start here:
 
@@ -19,3 +19,4 @@ Pick a section from the menu, or start here:
 - **[News and blog](/news-and-blog)**: writing articles, thumbnails, the news list and the article template.
 - **[Modules](/modules)**: the forms, news list, video and docs menu you can place on any page.
 - **[Publishing](/publishing)**: publishing a site with the CLI, preview links, domains and form emails.
+- **[The builder](/the-builder)**: the web app your team edits sites in, with Stitch, drafts, versions, members, locks and domains.
