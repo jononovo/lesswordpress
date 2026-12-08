@@ -35,7 +35,10 @@ describe("Master Files", () => {
   it("shows the shared site files read-only", async () => {
     const response = await builderPlatform.requestAs(ADMIN, "/api/builder/master-files/shared-assets/styles.base.css");
     expect(response.headers.get("content-type")).toBe("text/css; charset=utf-8");
-    expect(await response.text()).toBe(SHARED_SITE_ASSET_FILES["shared-assets/styles.base.css"]);
+    // Not empty, as Vitest makes a stylesheet that vitest.config.ts doesn't load.
+    const sharedStylesheet = SHARED_SITE_ASSET_FILES["shared-assets/styles.base.css"];
+    expect(sharedStylesheet?.length).toBeGreaterThan(0);
+    expect(await response.text()).toBe(sharedStylesheet);
     const saveResponse = await saveMasterFile("shared-assets/styles.base.css", "body {}");
     expect(saveResponse.status).toBe(423);
     expect(await saveResponse.json()).toMatchObject({ error: "site_locked" });
