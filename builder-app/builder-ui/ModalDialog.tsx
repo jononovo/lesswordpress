@@ -45,11 +45,13 @@ export function ModalDialog({ busy, onClose, children, ...formProps }: ModalDial
 }
 
 /**
- * A dialog's send: busy while it runs, then the dialog closes, or it stays
- * open with why the send failed. `submit` is given no send (null) while the
- * dialog lacks what it needs, so Enter in a field doesn't send it early.
+ * A dialog's send: busy while it runs, then what follows a send that
+ * worked (`afterSend`: closing the dialog, for all but Import, which shows
+ * what it imported), or the dialog stays open with why the send failed.
+ * `submit` is given no send (null) while the dialog lacks what it needs,
+ * so Enter in a field doesn't send it early.
  */
-export function useModalDialogSend(onClose: () => void) {
+export function useModalDialogSend(afterSend: () => void) {
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -60,7 +62,8 @@ export function useModalDialogSend(onClose: () => void) {
     setSendError(null);
     try {
       await send();
-      onClose();
+      setBusy(false);
+      afterSend();
     } catch (sendFailure) {
       setSendError(builderApiErrorMessage(sendFailure));
       setBusy(false);
