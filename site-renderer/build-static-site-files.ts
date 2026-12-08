@@ -16,6 +16,11 @@ export type StaticSiteFiles = Map<string, string | Uint8Array>;
  */
 export const PUBLIC_SITE_FOLDERS = ["images", "downloads"];
 
+/** Is the file in one of the public folders, which the published site serves as they are? */
+export function isPublicSiteFilePath(filePath: string): boolean {
+  return PUBLIC_SITE_FOLDERS.some((folder) => filePath.startsWith(`${folder}/`));
+}
+
 /** What a build needs besides the site folder. */
 interface StaticSitePublishSettings {
   /** The install's Cloudflare Turnstile site key, which forms show their spam check with. */

@@ -3,9 +3,10 @@ import { hashSiteFileContent } from "../../site-publisher/site-file-content-hash
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { requireBuilderApiFileResponse } from "../builder-api/builder-api-file-response";
 
-/** The files of the version being edited (the draft, else the live version), with their content hashes. */
-export async function requestSiteFileList(siteId: string) {
-  return (await parseResponse(builderApiClient.sites[":siteId"].files.$get({ param: { siteId }, query: {} }))).items;
+/** The files of a version of the site, with their content hashes: the one asked for, or else the one being edited (the draft, else the live version). */
+export async function requestSiteFileList(siteId: string, versionId?: string) {
+  const versionQuery = versionId === undefined ? {} : { version: versionId };
+  return (await parseResponse(builderApiClient.sites[":siteId"].files.$get({ param: { siteId }, query: versionQuery }))).items;
 }
 
 export type SiteFile = Awaited<ReturnType<typeof requestSiteFileList>>[number];
