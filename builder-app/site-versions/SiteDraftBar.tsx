@@ -6,6 +6,7 @@ import { builderApiClient } from "../builder-api/builder-api-client";
 import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
 import { Button } from "../builder-ui/Button";
 import { useOpenSite } from "../open-site/open-site-context";
+import { siteHasBeenPutOnline } from "../published-sites/site-online-status";
 
 interface SiteDraftBarProps {
   /** After a discard, the screen shows the live version's files again. */
@@ -18,7 +19,9 @@ interface SiteDraftBarProps {
  * online, which the online bar shows; Discard throws it away. Hosted's
  * "Preview draft" link is Share preview here: the draft goes up as a
  * version that isn't live, and its link shows with a way to copy it.
- * Sharing needs `version.publish`, which a locked site still allows.
+ * Sharing needs `version.publish`, which a locked site still allows, and a
+ * site that has been put online: a preview is a version of the site's
+ * Worker, which its first upload makes.
  */
 export function SiteDraftBar({ onDraftDiscarded }: SiteDraftBarProps) {
   const { site, signedInMember, refreshOpenSite, putOnline } = useOpenSite();
@@ -30,7 +33,7 @@ export function SiteDraftBar({ onDraftDiscarded }: SiteDraftBarProps) {
   const [previewLinkCopied, setPreviewLinkCopied] = useState(false);
   const locked = site.lockedAt !== null;
   const canPublish = hasCapability(signedInMember.role, "version.publish", { siteLocked: locked });
-  const canSharePreview = hasCapability(signedInMember.role, "version.publish");
+  const canSharePreview = hasCapability(signedInMember.role, "version.publish") && siteHasBeenPutOnline(site);
 
   /** Publish or Discard, as hosted's `send`: the request, then what follows it, then the site loads again, and this bar goes. */
   async function changeDraft(draftRequest: () => Promise<unknown>, afterDraftChange: () => void) {
