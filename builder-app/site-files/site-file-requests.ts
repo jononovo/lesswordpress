@@ -51,7 +51,7 @@ export async function saveSiteFile(siteId: string, filePath: string, fileContent
   );
 }
 
-/** Moves or renames a site file; it keeps its content and its extension. */
+/** Moves or renames a site file; it keeps its content. */
 export async function moveSiteFile(siteId: string, filePath: string, newPath: string): Promise<void> {
   await parseResponse(builderApiClient.sites[":siteId"].files[":filePath{.+}"].$patch({ param: { siteId, filePath }, json: { newPath } }));
 }

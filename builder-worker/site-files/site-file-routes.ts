@@ -109,11 +109,6 @@ export const siteFileRoutes = new Hono<BuilderWorkerContext>()
       const { newPath } = c.req.valid("json");
       const site = await requireBuilderSite(database, siteId);
       await requireWritableSite(database, c.var.signedInMember, site, { filePath: newPath, deleteFilePath: filePath });
-      if (publishedSiteFileExtension(newPath) !== publishedSiteFileExtension(filePath)) {
-        refuseBuilderRequest(400, {
-          error: "A move keeps the file's extension. To change it, save the file at the new path, then delete the old one.",
-        });
-      }
       const editedVersionId = editableVersion(site);
       if (!(await findSiteVersionFile(database, editedVersionId, filePath))) refuseBuilderRequest(404, { error: "Not found" });
       if (newPath === filePath) return c.json({ ok: true, draftVersion: site.draftVersion });
