@@ -47,7 +47,7 @@ export function zipSiteDownload(siteDownload: {
   siteFiles: { filePath: string; content: Uint8Array }[];
   /** The files the caller adds to `_general/`; null for a download without the general folder. */
   generalFolderFiles: ZippedFile[] | null;
-}): Uint8Array {
+}): Uint8Array<ArrayBuffer> {
   const { siteId, versionId, siteFiles, generalFolderFiles } = siteDownload;
   const zippedFiles: Zippable = {};
   if (!generalFolderFiles) {

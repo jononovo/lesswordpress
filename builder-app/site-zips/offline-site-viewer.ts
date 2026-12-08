@@ -14,7 +14,7 @@ import offlineSiteViewerPageHtml from "./offline-site-viewer-page.html?raw";
 type OfflineLinkTarget = { page: string } | { open: string };
 
 /** The site's pages as `data.js` holds them for `viewer.js`. */
-interface OfflineSitePages {
+export interface OfflineSitePages {
   /** Each page at its address: its document, and where each of its links leads, by the link's href as the page has it. */
   pagesByAddress: Record<string, { documentHtml: string; links: Record<string, OfflineLinkTarget> }>;
   /** The 404 page, for an address the site has nothing at. */

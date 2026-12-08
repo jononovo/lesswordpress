@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInMemorySiteFolder } from "../../site-renderer/in-memory-site-folder";
 import { SHARED_SITE_ASSET_FILES } from "../../site-renderer/site-assets/shared-site-assets";
-import { drawOfflineSiteViewer } from "./offline-site-viewer";
+import { drawOfflineSiteViewer, type OfflineSitePages } from "./offline-site-viewer";
 
 const SITE_FOLDER = createInMemorySiteFolder({
   "config.json": JSON.stringify({ displayName: "School", redirects: { "/old-team": "/team", "/lesson": "https://app.example.org/lesson" } }),
@@ -20,11 +20,6 @@ const SITE_FOLDER = createInMemorySiteFolder({
 
 /** What a page's navigation script posts to the viewer when a link is clicked (see preview-navigation-script.ts). */
 const LINK_MESSAGE_TYPE = "lesswordpress-preview-link";
-
-interface OfflineSitePages {
-  pagesByAddress: Record<string, { documentHtml: string; links: Record<string, { page: string } | { open: string }> }>;
-  notFoundDocumentHtml: string;
-}
 
 async function drawSchoolViewer() {
   const viewerFiles = await drawOfflineSiteViewer(SITE_FOLDER, "school", undefined);

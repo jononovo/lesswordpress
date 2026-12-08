@@ -25,7 +25,7 @@ export async function downloadLiveSiteZip(
     siteDownloadChoices.general ? drawOfflineSiteViewer(siteVersionFolder(liveVersionFiles, new Map()), site.id, turnstileSiteKey) : null,
   ]);
   const zipBytes = zipSiteDownload({ siteId: site.id, versionId: site.liveVersion, siteFiles, generalFolderFiles });
-  saveZip(zipBytes as Uint8Array<ArrayBuffer>, siteDownloadZipName(site.id, site.liveVersion));
+  saveZip(zipBytes, siteDownloadZipName(site.id, site.liveVersion));
 }
 
 /** Hands the zip to the browser's downloads, as a link to its bytes that's clicked. */
