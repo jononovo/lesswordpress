@@ -21,6 +21,18 @@ export async function importPickedSiteBundle(newSite: { id: string; displayName:
   return parseResponse(builderApiClient.sites.import.$post({ json: { ...newSite, files: uploadedSiteFiles } }));
 }
 
+/**
+ * "Versions → Upload zip": the zip is read the same way, its master
+ * folders unwrapped by the site's id, and `POST
+ * /api/builder/sites/:siteId/upload` makes its files the live version,
+ * throwing away the draft.
+ */
+export async function uploadSiteZip(siteId: string, zipFile: File) {
+  const siteFiles = await readPickedSiteBundle({ kind: "zip", file: zipFile }, siteId);
+  const uploadedSiteFiles = await uploadSiteFileContents(siteFiles);
+  return parseResponse(builderApiClient.sites[":siteId"].upload.$post({ param: { siteId }, json: { files: uploadedSiteFiles } }));
+}
+
 async function readPickedSiteBundle(pickedSiteBundle: PickedSiteBundle, siteId: string): Promise<{ filePath: string; content: Uint8Array }[]> {
   if (pickedSiteBundle.kind === "zip") return unzipSiteFiles(new Uint8Array(await pickedSiteBundle.file.arrayBuffer()), siteId);
   // A picked folder's files carry their paths inside it, the picked folder first.

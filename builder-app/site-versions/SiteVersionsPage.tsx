@@ -1,11 +1,12 @@
 import { parseResponse } from "hono/client";
-import { History, RotateCcw } from "lucide-react";
+import { History, RotateCcw, Upload } from "lucide-react";
 import { useState } from "react";
 import { hasCapability } from "../../builder-worker/role-permissions/role-capability-checks";
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
 import { useBuilderApiData } from "../builder-api/use-builder-api-data";
 import { Button } from "../builder-ui/Button";
+import { mergeClassNames } from "../builder-ui/class-names";
 import { Card, CardBody, CardHeader } from "../builder-ui/Card";
 import { Notice } from "../builder-ui/Notice";
 import { useOpenSite } from "../open-site/open-site-context";
@@ -13,11 +14,11 @@ import { SiteLockedBanner } from "../open-site/SiteLockedBanner";
 import { requestSiteVersionList } from "./site-version-list-request";
 
 /**
- * Hosted's Versions screen (its page and VersionsClient): Save backup, and
- * every version of the site, newest first, with the live version and the
- * draft marked and Restore for the others. Restore makes the version live
- * again, then puts the site online, which the online bar shows. Download
- * zip and Upload zip come with zips. Save backup and Restore show as the
+ * Hosted's Versions screen (its page and VersionsClient): Save backup,
+ * Upload zip, and every version of the site, newest first, with the live
+ * version and the draft marked and Restore for the others. Restore and
+ * Upload zip make a version live, then put the site online, which the
+ * online bar shows. Save backup, Upload zip and Restore show as the
  * member's role and the site's lock allow, as the API does.
  */
 export function SiteVersionsPage() {
@@ -30,6 +31,7 @@ export function SiteVersionsPage() {
   const [info, setInfo] = useState<string | null>(null);
   const canSaveBackup = hasCapability(signedInMember.role, "version.bump", { siteLocked });
   const canRestore = hasCapability(signedInMember.role, "version.restore", { siteLocked });
+  const canUploadZip = hasCapability(signedInMember.role, "site.manage", { siteLocked });
 
   async function changeVersions(busyLabel: string, versionChange: () => Promise<void>) {
     setError(null);
@@ -64,18 +66,57 @@ export function SiteVersionsPage() {
     });
   }
 
+  async function uploadZip(zipFile: File) {
+    if (site.draftVersion && !confirm("The upload goes live straight away. Unpublished changes (the draft) are thrown away.")) return;
+    await changeVersions("upload", async () => {
+      // Reading and uploading carries the site zip rules and fflate, so they load only when a zip is uploaded.
+      const { uploadSiteZip } = await import("../site-zips/picked-site-bundle-uploads");
+      const { version } = await uploadSiteZip(site.id, zipFile);
+      setInfo(`Uploaded as ${version} and made live.`);
+      if (hasCapability(signedInMember.role, "version.publish")) void putOnline.start();
+      await refreshOpenSite();
+    });
+  }
+
+  const uploadZipDisabled = busy === "upload" || putOnline.running;
   const siteVersions = versionList.data;
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-6">
       {siteLocked && <SiteLockedBanner />}
       {(error ?? versionList.loadError) && <Notice tone="error">{error ?? versionList.loadError}</Notice>}
       {info && <Notice tone="success">{info}</Notice>}
-      {canSaveBackup && (
+      {(canSaveBackup || canUploadZip) && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void saveBackup()} disabled={busy === "backup"}>
-            <History className="h-4 w-4" />
-            {busy === "backup" ? "Saving…" : "Save backup"}
-          </Button>
+          {canSaveBackup && (
+            <Button onClick={() => void saveBackup()} disabled={busy === "backup"}>
+              <History className="h-4 w-4" />
+              {busy === "backup" ? "Saving…" : "Save backup"}
+            </Button>
+          )}
+          {canUploadZip && (
+            <label className="inline-flex">
+              <input
+                type="file"
+                accept=".zip,application/zip"
+                className="hidden"
+                disabled={uploadZipDisabled}
+                onChange={(changeEvent) => {
+                  const zipFile = changeEvent.target.files?.[0];
+                  changeEvent.target.value = "";
+                  if (zipFile) void uploadZip(zipFile);
+                }}
+              />
+              <span
+                className={mergeClassNames(
+                  "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-900",
+                  uploadZipDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-neutral-100",
+                )}
+              >
+                <Upload className="h-4 w-4" />
+                {busy === "upload" ? "Uploading…" : "Upload zip"}
+              </span>
+            </label>
+          )}
         </div>
       )}
       {siteVersions && (

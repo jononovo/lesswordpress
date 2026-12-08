@@ -1,12 +1,13 @@
 /**
- * Importing a site from a picked folder or zip: the files are read in the
- * browser and go up one request each. Here a stand-in for the builder API
+ * Importing a site from a picked folder or zip, and uploading a zip as a
+ * site's live version: the files are read in the browser and go up one
+ * request each. Here a stand-in for the builder API
  * records the calls and answers as the Worker would.
  */
 import { strToU8, zipSync } from "fflate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashSiteFileContent } from "../../site-publisher/site-file-content-hashes";
-import { importPickedSiteBundle } from "./picked-site-bundle-uploads";
+import { importPickedSiteBundle, uploadSiteZip } from "./picked-site-bundle-uploads";
 
 const HOME_PAGE = strToU8("<title>Home</title><h1>Welcome</h1>");
 const LOGO = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
@@ -32,6 +33,7 @@ function fakeBuilderApi() {
       if (method === "POST" && pathname === "/api/builder/sites/import") {
         return Response.json({ id: "school", fileCount: 3, warnings: [] }, { status: 201 });
       }
+      if (method === "POST" && pathname === "/api/builder/sites/school/upload") return Response.json({ version: "version-2", files: 1 });
       return Response.json({ error: "Not found" }, { status: 404 });
     }),
   );
@@ -86,5 +88,16 @@ describe("importing a picked folder or zip", () => {
     const pickedFiles = [pickedFolderFile("My School/pages/index.html", HOME_PAGE), pickedFolderFile("My School/setup.exe", new Uint8Array([0x4d, 0x5a]))];
     await expect(importPickedSiteBundle(NEW_SITE, { kind: "folder", files: pickedFiles })).rejects.toThrow("setup.exe: File extension .exe is not allowed");
     expect(builderApiCalls).toEqual([]);
+  });
+
+  it("uploads a zip as the site's live version, unwrapping its master folders by the site's id", async () => {
+    const builderApiCalls = fakeBuilderApi();
+    const downloadZip = zipSync({ "school-version-1/school/pages/index.html": HOME_PAGE, "school-version-1/_general/README.md": strToU8("# Site export bundle") });
+    expect(await uploadSiteZip("school", new File([downloadZip], "school-version-1.zip"))).toEqual({ version: "version-2", files: 1 });
+    expect(builderApiCalls.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `PUT /api/builder/site-file-contents/${await hashSiteFileContent(HOME_PAGE)}`,
+      "POST /api/builder/sites/school/upload",
+    ]);
+    expect(builderApiCalls.at(-1)!.body).toEqual({ files: [{ filePath: "pages/index.html", contentHash: await hashSiteFileContent(HOME_PAGE), size: HOME_PAGE.byteLength }] });
   });
 });
