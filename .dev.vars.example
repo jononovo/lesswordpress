@@ -1,5 +1,6 @@
-# Copy to .dev.vars (which git ignores) for `npm run dev`. The settings that
-# aren't secret are the "vars" in wrangler.jsonc; a line here overrides one.
+# The builder's settings. Copy to .dev.vars (which git ignores) for
+# `npm run dev`. A deployed builder keeps each as a secret, so deploys don't
+# reset them: `npx wrangler secret put <name>` (skills/BUILDER.md).
 
 # Act as this member, without Cloudflare Access. It works only on localhost
 # and only while ACCESS_TEAM_DOMAIN and ACCESS_APPLICATION_AUDIENCE are empty,
@@ -8,14 +9,26 @@
 #   npx wrangler d1 execute lesswordpress --local --command "INSERT INTO users (email, role, created_at, updated_at) VALUES ('you@example.org', 'admin', unixepoch() * 1000, unixepoch() * 1000)"
 LOCAL_DEVELOPMENT_MEMBER_EMAIL=
 
-# Secrets. A deployed builder keeps them with `npx wrangler secret put <name>`.
-# An API token that can publish Workers, attach domains and edit the Access
-# policy; without it, Publish and domains don't work and member changes
-# don't reach Access.
+# Cloudflare Access in front of the builder: the team's domain
+# (<team>.cloudflareaccess.com), the application's AUD tag, and the reusable
+# policy whose emails are the members.
+ACCESS_TEAM_DOMAIN=
+ACCESS_APPLICATION_AUDIENCE=
+ACCESS_POLICY_ID=
+
+# The CLI signs in with this Access service token's client ID, acting as this member.
+CLI_ACCESS_CLIENT_ID=
+CLI_MEMBER_EMAIL=
+
+# The account, and the builder's runtime API token: it publishes sites, attaches
+# domains and edits the Access policy. Without it, Publish and domains don't
+# work and member changes don't reach Access.
+CLOUDFLARE_ACCOUNT_ID=
 CLOUDFLARE_API_TOKEN=
 # Any long random text; it salts the visitor IP hashes saved with form submissions.
 IP_HASH_SALT=
-# Optional: the Turnstile widget's secret key, so forms check for spam.
+# Optional: the Turnstile widget's keys, so forms check for spam.
+TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 # Optional: an Anthropic API key, so Stitch uses Claude instead of Workers AI.
 ANTHROPIC_API_KEY=

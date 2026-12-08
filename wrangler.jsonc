@@ -16,17 +16,7 @@
   ],
   "r2_buckets": [{ "binding": "SITE_FILES", "bucket_name": "lesswordpress" }],
   // Stitch's default model; the free plan includes 10,000 Neurons a day.
-  "ai": { "binding": "AI" },
-  // Secrets (CLOUDFLARE_API_TOKEN, IP_HASH_SALT, TURNSTILE_SECRET_KEY) are
-  // listed in .dev.vars.example.
-  "vars": {
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_APPLICATION_AUDIENCE": "",
-    "ACCESS_POLICY_ID": "",
-    "CLOUDFLARE_ACCOUNT_ID": "",
-    "TURNSTILE_SITE_KEY": "",
-    // The CLI signs in with this Access service token's client ID, acting as this member.
-    "CLI_ACCESS_CLIENT_ID": "",
-    "CLI_MEMBER_EMAIL": ""
-  }
+  "ai": { "binding": "AI" }
+  // The install's settings (Access, the account, Turnstile, the CLI's token) are
+  // secrets, so a deploy keeps them: .dev.vars.example lists them.
 }
