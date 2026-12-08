@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { refuseBuilderRequest } from "../builder-route-refusal";
 
 /**
  * Site file contents in R2, one object per distinct content at
@@ -17,33 +16,17 @@ export const contentHashHeaderSchema = z.object({ "x-content-hash": siteFileCont
 
 const SITE_FILE_CONTENTS_FOLDER = "site-files";
 
-/** R2's error code when an object's bytes don't match the checksum sent with them. */
-const R2_CHECKSUM_MISMATCH_ERROR_CODE = "(10037)";
-
 function siteFileContentKey(contentHash: string): string {
   return `${SITE_FILE_CONTENTS_FOLDER}/${contentHash}`;
 }
 
-/**
- * Stores a file's content under its hash. Contents are written once: one
- * already stored isn't written again. Content that doesn't match its hash
- * is refused (400) and nothing is stored.
- */
+/** Stores a file's content under its hash. R2 refuses content that doesn't match the hash. */
 export async function storeSiteFileContent(
   siteFiles: R2Bucket,
   contentHash: string,
   fileContent: ReadableStream | Uint8Array | string,
 ): Promise<void> {
-  const contentKey = siteFileContentKey(contentHash);
-  if (await siteFiles.head(contentKey)) return;
-  try {
-    await siteFiles.put(contentKey, fileContent, { sha256: contentHash });
-  } catch (putError) {
-    if (putError instanceof Error && putError.message.includes(R2_CHECKSUM_MISMATCH_ERROR_CODE)) {
-      refuseBuilderRequest(400, { error: "The file's content doesn't match its content hash." });
-    }
-    throw putError;
-  }
+  await siteFiles.put(siteFileContentKey(contentHash), fileContent, { sha256: contentHash });
 }
 
 /** The content stored under the hash, or null when there is none. */
