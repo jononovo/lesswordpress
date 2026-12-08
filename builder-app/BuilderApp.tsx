@@ -6,6 +6,7 @@ import { MemberListPage } from "./members/MemberListPage";
 import { OpenSiteLayout } from "./open-site/OpenSiteLayout";
 import { PublishedSiteSettingsProvider } from "./published-sites/PublishedSiteSettingsProvider";
 import { SiteDashboardPage } from "./site-dashboard/SiteDashboardPage";
+import { SiteFilesPage } from "./site-files/SiteFilesPage";
 import { SiteListPage } from "./sites/SiteListPage";
 import { SubmissionDetailPage } from "./submissions/SubmissionDetailPage";
 import { SubmissionListPage } from "./submissions/SubmissionListPage";
@@ -25,8 +26,9 @@ export function BuilderApp() {
             <Route path="*" element={<PageNotFound />} />
           </Route>
           <Route path="sites/:siteId" element={<OpenSiteLayout />}>
-            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route index element={<Navigate to="files" replace />} />
             <Route path="dashboard" element={<SiteDashboardPage />} />
+            <Route path="files" element={<SiteFilesPage />} />
           </Route>
         </Routes>
       </PublishedSiteSettingsProvider>

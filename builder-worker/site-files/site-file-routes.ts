@@ -13,7 +13,8 @@ import { editableVersion, findSiteWriteTarget } from "../site-versions/site-writ
 import { siteRouteParamsSchema } from "../sites/site-ids";
 import type { BuilderSite } from "../sites/site-records";
 import { contentHashHeaderSchema, readSiteFileContent, storeSiteFileContent } from "./site-file-contents";
-import { maxSiteFileBytes, siteFilePathSchema } from "./site-file-paths";
+import { siteFilePathSchema } from "./site-file-paths";
+import { maxSiteFileBytes } from "./site-file-size-limits";
 import { requireSiteFileUploadSize } from "./site-file-upload-size";
 import {
   deleteSiteVersionFileStatement,
