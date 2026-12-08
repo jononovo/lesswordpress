@@ -5,7 +5,7 @@ import { refuseBuilderRequest } from "../builder-route-refusal";
 import { refuseInvalidBuilderRequest } from "../builder-request-validation";
 import type { BuilderWorkerContext } from "../builder-worker-context";
 import { requireMemberCapability } from "../role-permissions/builder-route-gates";
-import { readSiteFileContent, siteFileContentHashSchema, storeSiteFileContent } from "./site-file-contents";
+import { readSiteFileContent, SITE_FILE_SANDBOX_HEADERS, siteFileContentHashSchema, storeSiteFileContent } from "./site-file-contents";
 import { requireSiteFileUploadSize } from "./site-file-upload-size";
 import { MAX_UPLOADED_SITE_FILE_BYTES } from "./uploaded-site-files";
 
@@ -32,9 +32,7 @@ export const siteFileContentRoutes = new Hono<BuilderWorkerContext>()
     return c.body(fileContent.body, 200, {
       "Content-Type": "application/octet-stream",
       "Cache-Control": "private, max-age=31536000, immutable",
-      // A site's HTML or SVG opened from here never runs its scripts with the builder's sign-in.
-      "Content-Security-Policy": "sandbox",
-      "X-Content-Type-Options": "nosniff",
+      ...SITE_FILE_SANDBOX_HEADERS,
     });
   })
   .put("/:contentHash", zValidator("param", siteFileContentParamsSchema, refuseInvalidBuilderRequest), async (c) => {
