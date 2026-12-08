@@ -1,12 +1,10 @@
 import { DetailedError, parseResponse } from "hono/client";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState } from "react";
 import { isValidSiteId, SITE_ID_MAX_LENGTH, SITE_ID_RULE_MESSAGE } from "../../site-publisher/published-site-worker-name";
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
-import { Button } from "../builder-ui/Button";
 import { Input } from "../builder-ui/Input";
-import { ModalDialog } from "../builder-ui/ModalDialog";
-import { Notice } from "../builder-ui/Notice";
+import { ModalDialog, ModalDialogFooter, useModalDialogSend } from "../builder-ui/ModalDialog";
 
 interface AddSiteDialogProps {
   onClose: () => void;
@@ -29,8 +27,7 @@ export function AddSiteDialog({ onClose, onSiteCreated }: AddSiteDialogProps) {
   const [displayName, setDisplayName] = useState("");
   const [domains, setDomains] = useState("");
   const [siteIdStatus, setSiteIdStatus] = useState<SiteIdStatus>({ kind: "idle" });
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const siteCreation = useModalDialogSend(onClose);
 
   // Ask whether the id is free about 300 ms after typing stops.
   useEffect(() => {
@@ -62,32 +59,29 @@ export function AddSiteDialog({ onClose, onSiteCreated }: AddSiteDialogProps) {
     };
   }, [siteId]);
 
-  async function handleSubmit(submitEvent: FormEvent<HTMLFormElement>) {
-    submitEvent.preventDefault();
-    setSubmitError(null);
-    if (siteIdStatus.kind === "bad") return;
-    setSubmitting(true);
+  async function createSite() {
+    const parsedDomains = domains
+      .split(",")
+      .map((domain) => domain.trim())
+      .filter(Boolean);
     try {
-      const parsedDomains = domains
-        .split(",")
-        .map((domain) => domain.trim())
-        .filter(Boolean);
       await parseResponse(builderApiClient.sites.$post({ json: { id: siteId.trim(), displayName: displayName.trim(), domains: parsedDomains } }));
-      onClose();
-      void onSiteCreated();
     } catch (createError) {
-      const createErrorMessage = builderApiErrorMessage(createError);
-      if (createError instanceof DetailedError && createError.statusCode === 409) setSiteIdStatus({ kind: "bad", reason: createErrorMessage });
-      setSubmitError(createErrorMessage);
-    } finally {
-      setSubmitting(false);
+      // Another site took the id since it was checked: the id's hint says so too.
+      if (createError instanceof DetailedError && createError.statusCode === 409) setSiteIdStatus({ kind: "bad", reason: builderApiErrorMessage(createError) });
+      throw createError;
     }
+    void onSiteCreated();
   }
 
-  const canSubmit = !submitting && siteId.trim().length > 0 && displayName.trim().length > 0 && siteIdStatus.kind !== "bad" && siteIdStatus.kind !== "checking";
+  const canSubmit = siteId.trim().length > 0 && displayName.trim().length > 0 && siteIdStatus.kind !== "bad" && siteIdStatus.kind !== "checking";
 
   return (
-    <ModalDialog busy={submitting} onClose={onClose} onSubmit={handleSubmit}>
+    <ModalDialog
+      busy={siteCreation.busy}
+      onClose={onClose}
+      onSubmit={(submitEvent) => siteCreation.submit(submitEvent, siteIdStatus.kind === "bad" ? null : createSite)}
+    >
       <header className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-neutral-900">Add new site</h2>
@@ -96,7 +90,7 @@ export function AddSiteDialog({ onClose, onSiteCreated }: AddSiteDialogProps) {
         <button
           type="button"
           onClick={onClose}
-          disabled={submitting}
+          disabled={siteCreation.busy}
           aria-label="Close"
           className="-mr-2 -mt-2 rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
         >
@@ -158,16 +152,14 @@ export function AddSiteDialog({ onClose, onSiteCreated }: AddSiteDialogProps) {
         <p className="text-xs text-neutral-500">Comma-separated. You can add these later from the site page.</p>
       </div>
 
-      {submitError && <Notice tone="error">{submitError}</Notice>}
-
-      <footer className="flex items-center justify-end gap-2 pt-2">
-        <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!canSubmit}>
-          {submitting ? "Creating…" : "Create site"}
-        </Button>
-      </footer>
+      <ModalDialogFooter
+        sendError={siteCreation.sendError}
+        busy={siteCreation.busy}
+        canSubmit={canSubmit}
+        submitLabel="Create site"
+        busyLabel="Creating…"
+        onCancel={onClose}
+      />
     </ModalDialog>
   );
 }

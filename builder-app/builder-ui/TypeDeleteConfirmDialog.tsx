@@ -1,9 +1,6 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
-import { Button } from "./Button";
+import { useId, useState, type ReactNode } from "react";
 import { Input } from "./Input";
-import { ModalDialog } from "./ModalDialog";
-import { Notice } from "./Notice";
+import { ModalDialog, ModalDialogFooter, useModalDialogSend } from "./ModalDialog";
 
 interface TypeDeleteConfirmDialogProps {
   title: string;
@@ -27,29 +24,13 @@ const CONFIRM_WORD = "delete";
  */
 export function TypeDeleteConfirmDialog({ title, description, deleteLabel, onDelete, onClose, children }: TypeDeleteConfirmDialogProps) {
   const confirmInputId = useId();
-
   const [confirmText, setConfirmText] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deletion = useModalDialogSend(onClose);
 
   const confirmed = confirmText.trim().toLowerCase() === CONFIRM_WORD;
 
-  async function handleSubmit(submitEvent: FormEvent<HTMLFormElement>) {
-    submitEvent.preventDefault();
-    if (!confirmed || deleting) return;
-    setDeleteError(null);
-    setDeleting(true);
-    try {
-      await onDelete();
-      onClose();
-    } catch (deleteFailure) {
-      setDeleteError(builderApiErrorMessage(deleteFailure));
-      setDeleting(false);
-    }
-  }
-
   return (
-    <ModalDialog busy={deleting} onClose={onClose} onSubmit={handleSubmit}>
+    <ModalDialog busy={deletion.busy} onClose={onClose} onSubmit={(submitEvent) => deletion.submit(submitEvent, confirmed ? onDelete : null)}>
       <header>
         <h2 className="text-lg font-semibold text-neutral-900">{title}</h2>
         <p className="mt-1 text-sm text-neutral-600">{description}</p>
@@ -71,16 +52,15 @@ export function TypeDeleteConfirmDialog({ title, description, deleteLabel, onDel
         />
       </div>
 
-      {deleteError && <Notice tone="error">{deleteError}</Notice>}
-
-      <footer className="flex items-center justify-end gap-2 pt-2">
-        <Button type="button" variant="ghost" onClick={onClose} disabled={deleting}>
-          Cancel
-        </Button>
-        <Button type="submit" variant="danger" disabled={!confirmed || deleting}>
-          {deleting ? "Deleting…" : deleteLabel}
-        </Button>
-      </footer>
+      <ModalDialogFooter
+        sendError={deletion.sendError}
+        busy={deletion.busy}
+        canSubmit={confirmed}
+        submitLabel={deleteLabel}
+        busyLabel="Deleting…"
+        submitVariant="danger"
+        onCancel={onClose}
+      />
     </ModalDialog>
   );
 }
