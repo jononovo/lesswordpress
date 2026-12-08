@@ -15,6 +15,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["site-renderer"],
+  "include": ["site-renderer", "site-zips"],
   "exclude": ["site-renderer/site-assets/*.js"]
 }
