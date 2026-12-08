@@ -19,7 +19,7 @@ The owner does only what Cloudflare has no API for; you do the rest.
 
    https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22account_api_tokens%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&name=LessWordPress%20setup
 
-   It can make the other tokens setup needs, and you delete it at the end. The owner puts it in `.env` as `CLOUDFLARE_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID` from the account's home page; never in a chat.
+   It can make the other tokens setup needs. The owner puts it in `.env` as `CLOUDFLARE_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID` from the account's home page; never in a chat.
 4. **Their email address**: the builder's first admin.
 5. **A domain**, if the site has one: already on this Cloudflare account, or added there with its nameservers changed at the registrar.
 
@@ -28,7 +28,7 @@ The owner does only what Cloudflare has no API for; you do the rest.
 With `C="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"` and the header `Authorization: Bearer <token>` on each call:
 
 1. **Permission groups**: `GET $C/tokens/permission_groups` lists each group's `id` by `name`.
-2. **A working token** for the rest of setup: `POST $C/tokens` with `{"name": "LessWordPress setup work", "policies": [{"effect": "allow", "resources": {"com.cloudflare.api.account.<account id>": "*"}, "permission_groups": [{"id": "…"}, …]}, {"effect": "allow", "resources": {"com.cloudflare.api.account.<account id>": {"com.cloudflare.api.account.zone.*": "*"}}, "permission_groups": [{"id": "…"}, …]}]}`. Account groups: Workers Scripts Write, Workers R2 Storage Write, D1 Write, Account Settings Read, Access: Apps and Policies Write, Access: Organizations, Identity Providers, and Groups Write, Access: Service Tokens Write, Turnstile Sites Write. Zone groups: Zone Read, DNS Write, Workers Routes Write. Put its `value` in `.env` as `CLOUDFLARE_API_TOKEN` for steps 3 to 8.
+2. **A working token** for the rest of setup: `POST $C/tokens` with `{"name": "LessWordPress setup work", "policies": [{"effect": "allow", "resources": {"com.cloudflare.api.account.<account id>": "*"}, "permission_groups": [{"id": "…"}, …]}, {"effect": "allow", "resources": {"com.cloudflare.api.account.<account id>": {"com.cloudflare.api.account.zone.*": "*"}}, "permission_groups": [{"id": "…"}, …]}]}`. Account groups: Workers Scripts Write, Workers R2 Storage Write, D1 Write, Account Settings Read, Access: Apps and Policies Write, Access: Organizations, Identity Providers, and Groups Write, Access: Service Tokens Write, Turnstile Sites Write. Zone groups: Zone Read, DNS Write, Workers Routes Write. Put its `value` in `.env` as `CLOUDFLARE_API_TOKEN`: the rest of setup and later updates use it.
 3. **The runtime token**, which the builder keeps: the same call, named "LessWordPress builder", with Workers Scripts Write, D1 Read and Access: Apps and Policies Write, and the zone groups Zone Read, DNS Write and Workers Routes Write. Keep its `value` for step 6.
 4. **A workers.dev subdomain**, where the builder and each site get an address: `GET $C/workers/subdomain`; if there's none, `PUT` it with `{"subdomain": "<a name>"}`.
 5. **The Zero Trust team**, for sign-in: `GET $C/access/organizations`; if there's none, `POST` it with `{"name": "<organization>", "auth_domain": "<team>.cloudflareaccess.com"}`. If Cloudflare refuses, the owner opens **Zero Trust** once and picks the **Free** plan.
@@ -105,10 +105,6 @@ Check: `npm run lesswordpress -- whoami` prints the member and their role. `npm 
 Make it in the builder (**Add new site**: from the template, or **Import** a zip or folder) or with the CLI (`sites create`, `import`). For a WordPress site, follow `skills/WORDPRESS.md`. Then **Publish** and **Put online**, and connect the domain on the site's page (**Domains**). The domain's zone must be on the account.
 
 Check: the site answers at its address and its domain, a test form arrives in **Submissions**, and a crawl of the old addresses answers 200 or a redirect.
-
-## 9. Clean up
-
-Delete the two setup tokens, so only the builder's own token is left: `GET $C/tokens` lists them; `DELETE $C/tokens/<id>` for "LessWordPress setup work", then for "LessWordPress setup" with the working token. To update the builder later, the owner makes a new setup token with the same link.
 
 ## Updating
 
