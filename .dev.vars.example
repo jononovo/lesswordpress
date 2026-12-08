@@ -17,3 +17,5 @@ CLOUDFLARE_API_TOKEN=
 IP_HASH_SALT=
 # Optional: the Turnstile widget's secret key, so forms check for spam.
 TURNSTILE_SECRET_KEY=
+# Optional: an Anthropic API key, so Stitch uses Claude instead of Workers AI.
+ANTHROPIC_API_KEY=

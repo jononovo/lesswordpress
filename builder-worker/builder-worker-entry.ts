@@ -17,6 +17,7 @@ import { siteNewsRoutes } from "./site-news/site-news-routes";
 import { siteDraftRoutes } from "./site-versions/site-draft-routes";
 import { siteVersionRoutes } from "./site-versions/site-version-routes";
 import { siteRoutes } from "./sites/site-routes";
+import { stitchModelRoutes } from "./stitch/stitch-model-routes";
 import { submissionRoutes } from "./submissions/submission-routes";
 
 const builderApi = new Hono<BuilderWorkerContext>()
@@ -44,6 +45,7 @@ const builderApi = new Hono<BuilderWorkerContext>()
   .route("/builder/members", memberRoutes)
   .route("/builder/submissions", submissionRoutes)
   .route("/builder/master-files", masterFileRoutes)
+  .route("/builder/stitch", stitchModelRoutes)
   .route("/builder", publishedSiteRoutes);
 
 export type BuilderApi = typeof builderApi;
