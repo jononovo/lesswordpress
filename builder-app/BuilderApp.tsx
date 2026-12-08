@@ -8,6 +8,7 @@ import { PublishedSiteSettingsProvider } from "./published-sites/PublishedSiteSe
 import { SiteDashboardPage } from "./site-dashboard/SiteDashboardPage";
 import { SiteFilesPage } from "./site-files/SiteFilesPage";
 import { SiteImagesPage } from "./site-images/SiteImagesPage";
+import { SiteNewsPage } from "./site-news/SiteNewsPage";
 import { SiteListPage } from "./sites/SiteListPage";
 import { SubmissionDetailPage } from "./submissions/SubmissionDetailPage";
 import { SubmissionListPage } from "./submissions/SubmissionListPage";
@@ -30,6 +31,7 @@ export function BuilderApp() {
             <Route index element={<Navigate to="files" replace />} />
             <Route path="dashboard" element={<SiteDashboardPage />} />
             <Route path="files" element={<SiteFilesPage />} />
+            <Route path="news" element={<SiteNewsPage />} />
             <Route path="images" element={<SiteImagesPage />} />
           </Route>
         </Routes>

@@ -109,7 +109,8 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
   const [info, setInfo] = useState<string | null>(null);
   const [creatingPath, setCreatingPath] = useState("");
   const [fileDialog, setFileDialog] = useState<FileDialog | null>(null);
-  const [view, setView] = useState<"code" | "preview">("code");
+  // News's View link opens an article in Preview (`?view=preview`).
+  const [view, setView] = useState<"code" | "preview">(() => (renderPreview && searchParams.get("view") === "preview" ? "preview" : "code"));
   const [previewDrawing, setPreviewDrawing] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement>(null);
 

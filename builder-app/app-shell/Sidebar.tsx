@@ -1,4 +1,4 @@
-import { BookOpen, Building2, ExternalLink, Files, Image, Inbox, LayoutDashboard, PanelLeft, Users, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ExternalLink, Files, Image, Inbox, LayoutDashboard, Newspaper, PanelLeft, Users, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { mergeClassNames } from "../builder-ui/class-names";
@@ -42,6 +42,7 @@ function siteNavLinks(siteId: string, liveSiteAddress: string | null): SidebarLi
   return [
     { href: `/sites/${siteId}/dashboard`, label: "Dashboard", icon: LayoutDashboard },
     { href: `/sites/${siteId}/files`, label: "Files", icon: Files },
+    { href: `/sites/${siteId}/news`, label: "News", icon: Newspaper },
     { href: `/sites/${siteId}/images`, label: "Images", icon: Image },
     ...(liveSiteAddress ? [{ href: liveSiteAddress, label: "View site", icon: ExternalLink, external: true }] : []),
   ];
