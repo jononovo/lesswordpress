@@ -7,25 +7,26 @@ import { drawOfflineSiteViewer } from "./offline-site-viewer";
 const SAVED_ZIP_ADDRESS_LIFETIME_MS = 60_000;
 
 /**
- * "Versions → Download zip": the site's live version as a zip, built in the
- * browser with what hosted's Download options chose, and saved as
- * `<site id>-<version>.zip`. The chosen files are fetched by their content
- * hashes; with the general folder, the offline viewer's pages are drawn
- * from the same version.
+ * "Versions → a version's ⋯ → Download zip": that version of the site as a
+ * zip, built in the browser with what hosted's Download options chose, and
+ * saved as `<site id>-<version>.zip`. The chosen files are fetched by their
+ * content hashes; with the general folder, the offline viewer's pages are
+ * drawn from the same version.
  */
-export async function downloadLiveSiteZip(
-  site: { id: string; liveVersion: string },
+export async function downloadSiteVersionZip(
+  siteId: string,
+  versionId: string,
   siteDownloadChoices: SiteDownloadChoices,
   turnstileSiteKey: string | undefined,
 ): Promise<void> {
-  const liveVersionFiles = await requestSiteFileList(site.id, site.liveVersion);
-  const chosenFiles = liveVersionFiles.filter((liveVersionFile) => siteDownloadHoldsFile(liveVersionFile.path, siteDownloadChoices));
+  const versionFiles = await requestSiteFileList(siteId, versionId);
+  const chosenFiles = versionFiles.filter((versionFile) => siteDownloadHoldsFile(versionFile.path, siteDownloadChoices));
   const [siteFiles, generalFolderFiles] = await Promise.all([
     Promise.all(chosenFiles.map(async (chosenFile) => ({ filePath: chosenFile.path, content: await downloadSiteFileContent(chosenFile.contentHash) }))),
-    siteDownloadChoices.general ? drawOfflineSiteViewer(siteVersionFolder(liveVersionFiles, new Map()), site.id, turnstileSiteKey) : null,
+    siteDownloadChoices.general ? drawOfflineSiteViewer(siteVersionFolder(versionFiles, new Map()), siteId, turnstileSiteKey) : null,
   ]);
-  const zipBytes = zipSiteDownload({ siteId: site.id, versionId: site.liveVersion, siteFiles, generalFolderFiles });
-  saveZip(zipBytes, siteDownloadZipName(site.id, site.liveVersion));
+  const zipBytes = zipSiteDownload({ siteId, versionId, siteFiles, generalFolderFiles });
+  saveZip(zipBytes, siteDownloadZipName(siteId, versionId));
 }
 
 /** Hands the zip to the browser's downloads, as a link to its bytes that's clicked. */

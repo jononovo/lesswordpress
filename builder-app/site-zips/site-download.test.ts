@@ -1,27 +1,25 @@
 // @vitest-environment happy-dom
 // @vitest-environment-options {"settings":{"handleDisabledFileLoadingAsSuccess":true}}
 /**
- * Downloading a site's live version as a zip, built in the browser. Here a
+ * Downloading a version of a site as a zip, built in the browser. Here a
  * stand-in for the builder API answers the file list and the contents.
  */
 import { strFromU8, strToU8, unzipSync } from "fflate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashSiteFileContent } from "../../site-publisher/site-file-content-hashes";
-import { downloadLiveSiteZip } from "./site-download";
+import { downloadSiteVersionZip } from "./site-download";
 
 const SITE_FILES: Record<string, Uint8Array<ArrayBuffer>> = {
   "config.json": strToU8(JSON.stringify({ id: "school", displayName: "School" })) as Uint8Array<ArrayBuffer>,
   "pages/index.html": strToU8('<title>Home</title><h1>Welcome</h1><img src="/images/logo.png" alt="">') as Uint8Array<ArrayBuffer>,
   "images/logo.png": new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
 };
-const SITE = { id: "school", liveVersion: "version-1" };
-
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-/** Downloads the live version with the choices, and answers the zip the browser was handed and its name. */
+/** Downloads the site's version-1 with the choices, and answers the zip the browser was handed and its name. */
 async function downloadWith(choices: { files: boolean; images: boolean; general: boolean }) {
   const listedFiles = await Promise.all(
     Object.entries(SITE_FILES).map(async ([path, content]) => ({ path, size: content.byteLength, contentHash: await hashSiteFileContent(content), ext: path.split(".").pop() })),
@@ -44,12 +42,12 @@ async function downloadWith(choices: { files: boolean; images: boolean; general:
     return "blob:site-zip";
   });
   const linkClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-  await downloadLiveSiteZip(SITE, choices, undefined);
+  await downloadSiteVersionZip("school", "version-1", choices, undefined);
   const clickedLink = linkClick.mock.contexts[0] as HTMLAnchorElement;
   return { zipFiles: unzipSync(new Uint8Array(await savedZip!.arrayBuffer())), zipName: clickedLink.download, zipType: savedZip!.type, contentRequests };
 }
 
-describe("downloading a site's live version as a zip", () => {
+describe("downloading a version of a site as a zip", () => {
   it("saves the files Files chooses, fetching only those, as <site id>-<version>.zip", async () => {
     const { zipFiles, zipName, zipType, contentRequests } = await downloadWith({ files: true, images: false, general: false });
     expect(zipName).toBe("school-version-1.zip");

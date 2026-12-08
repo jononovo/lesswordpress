@@ -1,5 +1,5 @@
 import { parseResponse } from "hono/client";
-import { Download, History, RotateCcw, Upload } from "lucide-react";
+import { Download, History, MoreHorizontal, RotateCcw, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { hasCapability } from "../../builder-worker/role-permissions/role-capability-checks";
 import type { SiteDownloadChoices } from "../../site-zips/site-download-zip";
@@ -8,6 +8,7 @@ import { builderApiErrorMessage } from "../builder-api/builder-api-error-message
 import { useBuilderApiData } from "../builder-api/use-builder-api-data";
 import { Button } from "../builder-ui/Button";
 import { Card, CardBody, CardHeader } from "../builder-ui/Card";
+import { DropdownMenu, DropdownMenuItem } from "../builder-ui/DropdownMenu";
 import { Notice } from "../builder-ui/Notice";
 import { useOpenSite } from "../open-site/open-site-context";
 import { SiteLockedBanner } from "../open-site/SiteLockedBanner";
@@ -16,13 +17,14 @@ import { DownloadOptionsDialog } from "./DownloadOptionsDialog";
 import { requestSiteVersionList } from "./site-version-list-request";
 
 /**
- * Hosted's Versions screen (its page and VersionsClient): Save backup,
- * Download zip, Upload zip, and every version of the site, newest first,
- * with the live version and the draft marked and Restore for the others.
- * Restore and Upload zip make a version live, then put the site online,
- * which the online bar shows. Download zip is for every role, as in
- * hosted; Save backup, Upload zip and Restore show as the member's role
- * and the site's lock allow, as the API does.
+ * Hosted's Versions screen (its page and VersionsClient): Save backup and
+ * Upload zip, then every version of the site, newest first, with the live
+ * version and the draft marked. Each version's ⋯ menu has Download zip,
+ * and Restore for the versions that aren't live or the draft. Restore and
+ * Upload zip make a version live, then put the site online, which the
+ * online bar shows. Download zip is for every role, as in hosted; Save
+ * backup, Upload zip and Restore show as the member's role and the site's
+ * lock allow, as the API does.
  */
 export function SiteVersionsPage() {
   const { site, signedInMember, refreshOpenSite, putOnline } = useOpenSite();
@@ -36,7 +38,8 @@ export function SiteVersionsPage() {
   const canRestore = hasCapability(signedInMember.role, "version.restore", { siteLocked });
   const canUploadZip = hasCapability(signedInMember.role, "site.manage", { siteLocked });
   const turnstileSiteKey = usePublishedSiteSettings()?.turnstileSiteKey ?? undefined;
-  const [downloadOptionsOpen, setDownloadOptionsOpen] = useState(false);
+  /** The version whose Download options are open. */
+  const [downloadVersionId, setDownloadVersionId] = useState<string | null>(null);
   const zipFileInput = useRef<HTMLInputElement>(null);
 
   async function changeVersions(busyLabel: string, versionChange: () => Promise<void>) {
@@ -72,10 +75,10 @@ export function SiteVersionsPage() {
     });
   }
 
-  async function downloadZip(siteDownloadChoices: SiteDownloadChoices) {
+  async function downloadZip(versionId: string, siteDownloadChoices: SiteDownloadChoices) {
     // Building the zip carries the site renderer, the preview's drawing and fflate, so they load only when a zip is downloaded.
-    const { downloadLiveSiteZip } = await import("../site-zips/site-download");
-    await downloadLiveSiteZip(site, siteDownloadChoices, turnstileSiteKey);
+    const { downloadSiteVersionZip } = await import("../site-zips/site-download");
+    await downloadSiteVersionZip(site.id, versionId, siteDownloadChoices, turnstileSiteKey);
   }
 
   async function uploadZip(zipFile: File) {
@@ -103,9 +106,6 @@ export function SiteVersionsPage() {
             {busy === "backup" ? "Saving…" : "Save backup"}
           </Button>
         )}
-        <Button variant="secondary" onClick={() => setDownloadOptionsOpen(true)}>
-          <Download className="h-4 w-4" /> Download zip
-        </Button>
         {canUploadZip && (
           <>
             <input
@@ -126,7 +126,12 @@ export function SiteVersionsPage() {
           </>
         )}
       </div>
-      {downloadOptionsOpen && <DownloadOptionsDialog onClose={() => setDownloadOptionsOpen(false)} onDownload={downloadZip} />}
+      {downloadVersionId && (
+        <DownloadOptionsDialog
+          onClose={() => setDownloadVersionId(null)}
+          onDownload={(siteDownloadChoices) => downloadZip(downloadVersionId, siteDownloadChoices)}
+        />
+      )}
       {siteVersions && (
         <Card>
           <CardHeader>
@@ -147,17 +152,23 @@ export function SiteVersionsPage() {
                       {isLive && <p className="text-xs font-medium text-emerald-700">Live</p>}
                       {isDraft && <p className="text-xs font-medium text-amber-700">Draft: unpublished changes</p>}
                     </div>
-                    {canRestore && (
-                      <Button
-                        size="sm"
-                        variant={isLive || isDraft ? "ghost" : "secondary"}
-                        onClick={() => void restoreVersion(versionId)}
-                        disabled={isLive || isDraft || busy === `restore:${versionId}` || putOnline.running}
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                        {isLive ? "Live" : isDraft ? "Draft" : "Restore"}
-                      </Button>
-                    )}
+                    <DropdownMenu variant="icon" ariaLabel={`Actions for ${versionId}`} trigger={<MoreHorizontal className="h-4 w-4" />}>
+                      <DropdownMenuItem onSelect={() => setDownloadVersionId(versionId)}>
+                        <span className="inline-flex items-center gap-2">
+                          <Download className="h-4 w-4" /> Download zip
+                        </span>
+                      </DropdownMenuItem>
+                      {canRestore && !isLive && !isDraft && (
+                        <DropdownMenuItem
+                          onSelect={() => void restoreVersion(versionId)}
+                          disabled={busy === `restore:${versionId}` || putOnline.running}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <RotateCcw className="h-4 w-4" /> Restore
+                          </span>
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenu>
                   </li>
                 );
               })}
