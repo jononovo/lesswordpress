@@ -1,4 +1,4 @@
-import { Code2, Eye, FilePlus, Files, Save, Upload } from "lucide-react";
+import { Code2, Eye, FilePlus, Files, Loader2, Save, Upload } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { MAX_BINARY_SITE_FILE_BYTES } from "../../builder-worker/site-files/site-file-size-limits";
@@ -16,6 +16,15 @@ import { MoveToParentFolderDialog, MoveToSubfolderDialog, RenameFileDialog } fro
 import { UnsavedEditsPill } from "./UnsavedEditsPill";
 import { folderPathOf, folderPathsOf, subfolderMoveOptions, type EditorFile } from "./file-tree";
 import { keepUnsavedFileEdits, readUnsavedFileEdits } from "./unsaved-file-edits";
+
+/** What a preview of the open file draws from: the files as listed, and every unsaved edit. */
+interface FilePreview<ListedFile extends EditorFile> {
+  files: ListedFile[];
+  unsavedEdits: ReadonlyMap<string, string>;
+  openFilePath: string;
+  /** The Preview tab spins while the preview draws. */
+  onDrawingChange: (drawing: boolean) => void;
+}
 
 /** A site's changes to its files besides saving them, which Master Files doesn't have; each `can…` says whether the member may make it. */
 interface SiteFileChanges {
@@ -41,6 +50,8 @@ interface FileEditorProps<ListedFile extends EditorFile> {
   siteFileChanges?: SiteFileChanges;
   /** Loads again what a change to the files can change, such as the site's draft. */
   onFilesChanged?: () => Promise<void>;
+  /** Draws the open file's page; without it, as in Master Files, Preview shows the file's text. */
+  renderPreview?: (filePreview: FilePreview<ListedFile>) => ReactNode;
 }
 
 type FileDialog = { kind: "rename" | "move-to-parent-folder" | "move-to-subfolder" | "delete"; filePath: string };
@@ -81,6 +92,7 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
   siteLocked = false,
   siteFileChanges,
   onFilesChanged,
+  renderPreview,
 }: LoadedFileEditorProps<ListedFile>) {
   const [searchParams] = useSearchParams();
   const [activePath, setActivePath] = useState(() => initialOpenFilePath(files, searchParams.get("path")));
@@ -98,6 +110,7 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
   const [creatingPath, setCreatingPath] = useState("");
   const [fileDialog, setFileDialog] = useState<FileDialog | null>(null);
   const [view, setView] = useState<"code" | "preview">("code");
+  const [previewDrawing, setPreviewDrawing] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
   const hasUnsavedEdits = unsavedEdits.size > 0;
@@ -380,7 +393,7 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
                 <Code2 className="h-4 w-4" /> Code
               </EditorViewTab>
               <EditorViewTab selected={view === "preview"} disabled={!activePath} onSelect={() => setView("preview")}>
-                <Eye className="h-4 w-4" />
+                {view === "preview" && previewDrawing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
                 Preview
               </EditorViewTab>
             </div>
@@ -410,7 +423,11 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
         <div className="flex-1">
           {activePath ? (
             view === "preview" ? (
-              <iframe key={activePath} srcDoc={fileTextDocument(content)} title="Raw preview" sandbox="" className="h-full w-full border-0 bg-white" />
+              renderPreview ? (
+                renderPreview({ files, unsavedEdits, openFilePath: activePath, onDrawingChange: setPreviewDrawing })
+              ) : (
+                <iframe key={activePath} srcDoc={fileTextDocument(content)} title="Raw preview" sandbox="" className="h-full w-full border-0 bg-white" />
+              )
             ) : loading ? (
               <div className="flex h-full items-center justify-center text-sm text-neutral-500">Loading…</div>
             ) : (

@@ -1,8 +1,12 @@
+import { lazy, Suspense } from "react";
 import { canDeleteFilePath, canWriteFilePath, hasCapability } from "../../builder-worker/role-permissions/role-capability-checks";
 import { FileEditor } from "../file-editor/FileEditor";
 import { useOpenSite } from "../open-site/open-site-context";
 import { SiteLockedBanner } from "../open-site/SiteLockedBanner";
 import { deleteSiteFile, moveSiteFile, requestSiteFileContent, requestSiteFileList, saveSiteFile } from "./site-file-requests";
+
+// The preview carries the site renderer, so it loads only when Preview opens.
+const LiveSitePreview = lazy(() => import("../site-preview/LiveSitePreview").then((previewModule) => ({ default: previewModule.LiveSitePreview })));
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -42,6 +46,19 @@ export function SiteFilesPage() {
           deleteFile: (filePath) => deleteSiteFile(site.id, filePath),
         }}
         onFilesChanged={refreshOpenSite}
+        renderPreview={({ files, unsavedEdits, openFilePath, onDrawingChange }) => (
+          <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-neutral-500">Preparing preview…</div>}>
+            <LiveSitePreview
+              // Each file opens its own page, as hosted's preview frame starts again for each file.
+              key={openFilePath}
+              siteId={site.id}
+              siteFiles={files}
+              unsavedEdits={unsavedEdits}
+              openFilePath={openFilePath}
+              onDrawingChange={onDrawingChange}
+            />
+          </Suspense>
+        )}
       />
     </div>
   );

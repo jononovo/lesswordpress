@@ -14,7 +14,7 @@ export type StaticSiteFiles = Map<string, string | Uint8Array>;
  * Site folders whose files are public at the same address: `images/<file>`
  * at `/images/<file>`, `downloads/<file>` at `/downloads/<file>`.
  */
-const PUBLIC_SITE_FOLDERS = ["images", "downloads"];
+export const PUBLIC_SITE_FOLDERS = ["images", "downloads"];
 
 /**
  * Every file a static host serves for a site folder, so the site looks and
