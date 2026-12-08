@@ -14,3 +14,13 @@ const ARTICLE_SLUG_RE = new RegExp(`^${ARTICLE_SLUG_PATTERN}$`);
 export function isValidArticleSlug(slug: string): boolean {
   return ARTICLE_SLUG_RE.test(slug) && slug.length <= ARTICLE_SLUG_MAX_LENGTH;
 }
+
+/** The slug a title suggests, kept to the slug rule: `Spring Open Day!` → `spring-open-day`. The News screen and the CLI use it. */
+export function articleSlugForTitle(articleTitle: string): string {
+  return articleTitle
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, ARTICLE_SLUG_MAX_LENGTH);
+}

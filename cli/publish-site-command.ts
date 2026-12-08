@@ -2,6 +2,7 @@ import { buildStaticSiteFiles } from "../site-renderer/build-static-site-files";
 import { openSiteToRender, siteDisplayName, siteId } from "../site-renderer/site-config";
 import { publishStaticSite } from "../site-publisher/publish-static-site";
 import { PUBLISHED_SITE_WORKER_MODULE_CODE } from "../site-publisher/published-site-worker-module-code";
+import { optionalSetting, requiredSetting } from "./cli-settings";
 import { openDiskSiteFolder } from "./disk-site-folder";
 
 /** `preview` and `publish`: build a site folder and upload it to its own Worker on Cloudflare. */
@@ -41,12 +42,6 @@ export async function publishSiteFolder(
 
 /** The install's settings from the environment (`.env`, loaded by `npm run lesswordpress`). */
 function readInstallEnvironment() {
-  const requiredSetting = (settingName: string): string => {
-    const settingValue = process.env[settingName];
-    if (!settingValue) throw new Error(`${settingName} isn't set. Add it to .env (see .env.example).`);
-    return settingValue;
-  };
-  const optionalSetting = (settingName: string): string | undefined => process.env[settingName] || undefined;
   return {
     cloudflareAccountId: requiredSetting("CLOUDFLARE_ACCOUNT_ID"),
     cloudflareApiToken: requiredSetting("CLOUDFLARE_API_TOKEN"),

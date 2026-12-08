@@ -3,7 +3,9 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "ES2023",
     "lib": [
-      "ES2023"
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
     ],
     "module": "ESNext",
     "moduleResolution": "bundler",
@@ -24,6 +26,8 @@
     "vitest.config.ts",
     "drizzle.config.ts",
     "published-site-worker/vite.config.ts",
-    "cli"
+    "cli",
+    "worker-runtime-types.d.ts",
+    "builder-worker/builder-worker-env.d.ts"
   ]
 }

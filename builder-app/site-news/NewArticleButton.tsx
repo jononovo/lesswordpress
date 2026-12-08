@@ -2,22 +2,13 @@ import { parseResponse } from "hono/client";
 import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { ARTICLE_SLUG_MAX_LENGTH, ARTICLE_SLUG_PATTERN } from "../../site-renderer/news/article-slug";
+import { ARTICLE_SLUG_MAX_LENGTH, ARTICLE_SLUG_PATTERN, articleSlugForTitle } from "../../site-renderer/news/article-slug";
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
 import { Button } from "../builder-ui/Button";
 import { Notice } from "../builder-ui/Notice";
 import { useOpenSite } from "../open-site/open-site-context";
 
-/** The slug a title suggests, kept to the slug rule: `Spring Open Day!` → `spring-open-day`. */
-function suggestedArticleSlug(articleTitle: string): string {
-  return articleTitle
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, ARTICLE_SLUG_MAX_LENGTH);
-}
 
 /**
  * Hosted's "New article": a small form for the title and the slug, which
@@ -36,7 +27,7 @@ export function NewArticleButton() {
 
   function changeTitle(nextTitle: string) {
     setTitle(nextTitle);
-    if (!slugEdited) setSlug(suggestedArticleSlug(nextTitle));
+    if (!slugEdited) setSlug(articleSlugForTitle(nextTitle));
   }
 
   async function createArticle(submitEvent: FormEvent<HTMLFormElement>) {

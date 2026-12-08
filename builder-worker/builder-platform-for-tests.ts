@@ -74,7 +74,7 @@ export async function startBuilderPlatformForTests() {
       });
     },
     /** Sends a file's bytes as the builder app does: with its content hash and Content-Length. */
-    async putFileAs(memberEmail: string, apiPath: string, fileContent: string | Uint8Array, extraHeaders: Record<string, string> = {}) {
+    async putFileAs(memberEmail: string, apiPath: string, fileContent: string | Uint8Array<ArrayBuffer>, extraHeaders: Record<string, string> = {}) {
       const fileBytes = typeof fileContent === "string" ? new TextEncoder().encode(fileContent) : fileContent;
       return requestAs(memberEmail, apiPath, {
         method: "PUT",

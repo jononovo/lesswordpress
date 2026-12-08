@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { refuseBuilderRequest } from "../builder-route-refusal";
 import type { BuilderWorkerContext } from "../builder-worker-context";
 import { findMemberRole, normalizeMemberEmail } from "../members/member-records";
-import { verifyAccessJwtEmail, type AccessApplicationSettings } from "./access-jwt-verification";
+import { verifyAccessJwtIdentity, type AccessApplicationSettings } from "./access-jwt-verification";
 
 const LOCAL_DEVELOPMENT_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -39,9 +39,16 @@ async function findSignedInEmail(request: Request, builderWorkerEnv: BuilderWork
     });
   }
   const accessJwt = request.headers.get("Cf-Access-Jwt-Assertion");
-  const verifiedEmail = accessJwt ? await verifyAccessJwtEmail(accessJwt, accessApplicationSettings) : null;
-  if (!verifiedEmail) refuseBuilderRequest(401, { error: "Unauthorized" });
-  return normalizeMemberEmail(verifiedEmail);
+  const accessIdentity = accessJwt ? await verifyAccessJwtIdentity(accessJwt, accessApplicationSettings) : null;
+  const signedInEmail = accessIdentity && ("email" in accessIdentity ? accessIdentity.email : cliMemberEmailFor(accessIdentity.serviceTokenClientId, builderWorkerEnv));
+  if (!signedInEmail) refuseBuilderRequest(401, { error: "Unauthorized" });
+  return normalizeMemberEmail(signedInEmail);
+}
+
+/** The CLI signs in with the service token CLI_ACCESS_CLIENT_ID names, as the member CLI_MEMBER_EMAIL names: both set by the owner. */
+function cliMemberEmailFor(serviceTokenClientId: string, builderWorkerEnv: BuilderWorkerEnv): string | null {
+  const { CLI_ACCESS_CLIENT_ID: cliAccessClientId, CLI_MEMBER_EMAIL: cliMemberEmail } = builderWorkerEnv;
+  return cliAccessClientId && serviceTokenClientId === cliAccessClientId && cliMemberEmail ? cliMemberEmail : null;
 }
 
 /** Both Access settings, or undefined until both are set. */
