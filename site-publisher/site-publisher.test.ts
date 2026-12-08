@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeCloudflareApi, testCredentials } from "./fake-cloudflare-api-for-tests";
-import { uploadPublishedSiteAssets } from "./published-site-assets-upload";
+import {
+  cloudflarePublishedSiteAssetsUploadCalls,
+  publishedSiteAssetInMemory,
+  uploadPublishedSiteAssets,
+  type PublishedSiteAsset,
+} from "./published-site-assets-upload";
 import { attachPublishedSiteDomain } from "./published-site-domain-attachment";
 import {
   deployPublishedSiteWorkerVersion,
@@ -8,12 +13,19 @@ import {
   publishedSiteVersionPreviewLink,
   uploadPublishedSiteWorkerVersion,
 } from "./published-site-worker-versions";
+import { hashSiteFileContent, publishedSiteAssetHash } from "./site-file-content-hashes";
 
 const textEncoder = new TextEncoder();
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+/** Uploads straight to Cloudflare, as the CLI does, for files whose bytes are at hand. */
+async function uploadFilesAtHand(siteFiles: Record<string, Uint8Array>) {
+  const publishedSiteAssets = await Promise.all(Object.entries(siteFiles).map(([sitePath, fileContent]) => publishedSiteAssetInMemory(sitePath, fileContent)));
+  return uploadPublishedSiteAssets(cloudflarePublishedSiteAssetsUploadCalls(testCredentials, "site-example"), publishedSiteAssets);
+}
 
 describe("uploading a site's files", () => {
   it("sends a manifest of every file, then only the files Cloudflare asks for", async () => {
@@ -26,10 +38,10 @@ describe("uploading a site's files", () => {
       return { httpStatus: 201, result: { jwt: "completion-token" } };
     });
 
-    const completionToken = await uploadPublishedSiteAssets(testCredentials, "site-example", [
-      { sitePath: "/index.html", fileContent: textEncoder.encode("<h1>Home</h1>") },
-      { sitePath: "/images/logo.png", fileContent: new Uint8Array([137, 80, 78, 71]) },
-    ]);
+    const completionToken = await uploadFilesAtHand({
+      "/index.html": textEncoder.encode("<h1>Home</h1>"),
+      "/images/logo.png": new Uint8Array([137, 80, 78, 71]),
+    });
 
     expect(completionToken).toBe("completion-token");
     const [sessionCall, uploadCall] = recordedCalls;
@@ -48,20 +60,52 @@ describe("uploading a site's files", () => {
 
   it("skips the upload when Cloudflare already has every file", async () => {
     const recordedCalls = fakeCloudflareApi(() => ({ result: { jwt: "completion-token", buckets: [] } }));
-    const completionToken = await uploadPublishedSiteAssets(testCredentials, "site-example", [
-      { sitePath: "/index.html", fileContent: textEncoder.encode("<h1>Home</h1>") },
-    ]);
+    const completionToken = await uploadFilesAtHand({ "/index.html": textEncoder.encode("<h1>Home</h1>") });
     expect(completionToken).toBe("completion-token");
     expect(recordedCalls).toHaveLength(1);
   });
 
+  it("reads only the files Cloudflare asks for, knowing the others by their content hash", async () => {
+    const logoContent = new Uint8Array([137, 80, 78, 71]);
+    const downloadContent = textEncoder.encode("%PDF-1.7");
+    const fileKnownByHash = async (sitePath: string, fileContent: Uint8Array): Promise<PublishedSiteAsset> => ({
+      sitePath,
+      contentHash: await hashSiteFileContent(fileContent),
+      size: fileContent.byteLength,
+      readFileContent: vi.fn(async () => fileContent),
+    });
+    const logo = await fileKnownByHash("/images/logo.png", logoContent);
+    const download = await fileKnownByHash("/downloads/kit.pdf", downloadContent);
+    let manifest: Record<string, { hash: string; size: number }> = {};
+    const recordedCalls = fakeCloudflareApi((apiCall) => {
+      if (apiCall.url.pathname.endsWith("/assets-upload-session")) {
+        manifest = apiCall.jsonBody.manifest;
+        return { result: { jwt: "upload-token", buckets: [[manifest["/downloads/kit.pdf"]!.hash]] } };
+      }
+      return { httpStatus: 201, result: { jwt: "completion-token" } };
+    });
+
+    const completionToken = await uploadPublishedSiteAssets(cloudflarePublishedSiteAssetsUploadCalls(testCredentials, "site-example"), [logo, download]);
+
+    expect(completionToken).toBe("completion-token");
+    expect(manifest).toEqual({
+      "/images/logo.png": { hash: await publishedSiteAssetHash(logo.contentHash, "/images/logo.png"), size: 4 },
+      "/downloads/kit.pdf": { hash: await publishedSiteAssetHash(download.contentHash, "/downloads/kit.pdf"), size: 8 },
+    });
+    expect(logo.readFileContent).not.toHaveBeenCalled();
+    expect(download.readFileContent).toHaveBeenCalledTimes(1);
+    const uploadedFile = recordedCalls[1]?.formBody?.get(manifest["/downloads/kit.pdf"]!.hash) as File;
+    expect(await uploadedFile.text()).toBe(btoa("%PDF-1.7"));
+    expect(uploadedFile.type).toBe("application/pdf");
+  });
+
   it("gives identical files of the same kind the same hash", async () => {
     const recordedCalls = fakeCloudflareApi(() => ({ result: { jwt: "completion-token", buckets: [] } }));
-    await uploadPublishedSiteAssets(testCredentials, "site-example", [
-      { sitePath: "/a.css", fileContent: textEncoder.encode("body{}") },
-      { sitePath: "/b.css", fileContent: textEncoder.encode("body{}") },
-      { sitePath: "/c.txt", fileContent: textEncoder.encode("body{}") },
-    ]);
+    await uploadFilesAtHand({
+      "/a.css": textEncoder.encode("body{}"),
+      "/b.css": textEncoder.encode("body{}"),
+      "/c.txt": textEncoder.encode("body{}"),
+    });
     const { manifest } = recordedCalls[0]?.jsonBody;
     expect(manifest["/a.css"].hash).toBe(manifest["/b.css"].hash);
     expect(manifest["/c.txt"].hash).not.toBe(manifest["/a.css"].hash);

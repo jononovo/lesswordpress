@@ -14,7 +14,7 @@ import {
   listSiteVersionFilesInFolder,
   saveSiteVersionFileStatement,
 } from "../site-files/site-version-file-records";
-import { editableVersion, findSiteWriteTarget } from "../site-versions/site-write-target";
+import { countLiveVersionWriteStatements, editableVersion, findSiteWriteTarget } from "../site-versions/site-write-target";
 import { siteRouteParamsSchema } from "../sites/site-ids";
 import {
   MAX_UPLOADED_SITE_IMAGE_BYTES,
@@ -73,6 +73,7 @@ export const siteImageRoutes = new Hono<BuilderWorkerContext>()
         ...writeTarget.versionIds.map((versionId) =>
           saveSiteVersionFileStatement(database, versionId, { filePath: imageFilePath, contentHash, size: imageSize }),
         ),
+        ...countLiveVersionWriteStatements(database, site.id, writeTarget),
       ]);
       return c.json({ path: imageName, draftVersion: writeTarget.draftVersion });
     },
@@ -98,6 +99,7 @@ export const siteImageRoutes = new Hono<BuilderWorkerContext>()
         ...writeTarget.versionIds.map((versionId) =>
           deleteSiteVersionFileStatement(database, versionId, `${SITE_IMAGES_FOLDER}/${imagePath}`),
         ),
+        ...countLiveVersionWriteStatements(database, site.id, writeTarget),
       ]);
       return c.json({ ok: true, draftVersion: writeTarget.draftVersion });
     },

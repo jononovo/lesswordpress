@@ -6,6 +6,7 @@ import { auditLogEntryStatement } from "../audit-log/audit-log-entries";
 import { refuseBuilderRequest } from "../builder-route-refusal";
 import type { SignedInMember } from "../builder-worker-context";
 import type { BuilderSite } from "../sites/site-records";
+import { countLiveVersionChangeStatement } from "./live-version-changes";
 import { deleteSiteVersionStatement } from "./site-version-records";
 
 /** Publish: the draft becomes the live version, and is marked a published draft. Answers the new live version. */
@@ -13,6 +14,7 @@ export async function publishSiteDraft(database: DrizzleD1Database, site: Builde
   const draftVersionId = requireOpenDraft(site);
   await database.batch([
     database.update(sitesTable).set({ liveVersion: draftVersionId, draftVersion: null, updatedAt: new Date() }).where(eq(sitesTable.id, site.id)),
+    countLiveVersionChangeStatement(database, site.id),
     database.update(siteVersionsTable).set({ kind: "publish" }).where(eq(siteVersionsTable.id, draftVersionId)),
     auditLogEntryStatement(database, {
       actorEmail: signedInMember.email,

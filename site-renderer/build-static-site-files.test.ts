@@ -4,7 +4,7 @@
  * Cloudflare's `_redirects`, the public files and the shared assets.
  */
 import { describe, expect, it } from "vitest";
-import { buildStaticSiteFiles } from "./build-static-site-files";
+import { buildStaticSiteFiles, renderStaticSiteFiles } from "./build-static-site-files";
 import { createInMemorySiteFolder } from "./in-memory-site-folder";
 
 const CONFIG = {
@@ -133,6 +133,27 @@ describe("static site files", () => {
     expect(notFound).toContain('<meta property="og:title" content="Acme Home">');
     expect(notFound).toContain(">This page could not be found.</h2>");
     expect(notFound).not.toContain("site-shell");
+  });
+
+  it("draws the pages, redirects and shared assets without reading the public folders", async () => {
+    const siteFolder = createInMemorySiteFolder({ "config.json": JSON.stringify(CONFIG), ...SITE_FILES });
+    const isPublicFilePath = (path: string) => /^(images|downloads)\//.test(path);
+    const publicFileReads: string[] = [];
+    const rendered = await renderStaticSiteFiles({
+      listFilePaths: siteFolder.listFilePaths,
+      readTextFile: async (path) => {
+        if (isPublicFilePath(path)) publicFileReads.push(path);
+        return siteFolder.readTextFile(path);
+      },
+      readBinaryFile: async (path) => {
+        if (isPublicFilePath(path)) publicFileReads.push(path);
+        return siteFolder.readBinaryFile(path);
+      },
+    });
+    const built = await buildStaticSiteFiles(siteFolder);
+    expect(publicFileReads).toEqual([]);
+    expect([...rendered.keys()].sort()).toEqual([...built.keys()].filter((path) => !isPublicFilePath(path)).sort());
+    expect(rendered.get("index.html")).toBe(built.get("index.html"));
   });
 
   it("copies images and downloads to the same addresses, and adds the shared assets", async () => {

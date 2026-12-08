@@ -4,9 +4,9 @@ import {
   requestCloudflareApi,
   type CloudflareAccountCredentials,
 } from "./cloudflare-api-request";
-import { uploadPublishedSiteAssets, type PublishedSiteAsset } from "./published-site-assets-upload";
+import { cloudflarePublishedSiteAssetsUploadCalls, uploadPublishedSiteAssets } from "./published-site-assets-upload";
 import { attachPublishedSiteDomain, listPublishedSiteHostnames } from "./published-site-domain-attachment";
-import { createPublishedSiteSitemap } from "./published-site-sitemap";
+import { preparePublishedSiteFiles } from "./published-site-files";
 import { PUBLISHED_SITE_WORKER_WRANGLER_CONFIG } from "./published-site-worker-config";
 import { publishedSiteWorkerNameForSite } from "./published-site-worker-name";
 import {
@@ -75,7 +75,7 @@ export async function publishStaticSite(
   const publishedSiteWorkerName = publishedSiteWorkerNameForSite(publication.siteId);
   const attachedSiteHostnames = await listPublishedSiteHostnames(credentials, publishedSiteWorkerName);
   const siteHostnames = [...new Set([...(publication.siteHostname ? [publication.siteHostname] : []), ...attachedSiteHostnames])];
-  const { publishedSiteAssets, redirectsFileContent } = preparePublishedSiteFiles(publication.staticSiteFiles, siteHostnames[0]);
+  const { publishedSiteAssets, redirectsFileContent } = await preparePublishedSiteFiles(publication.staticSiteFiles, [], siteHostnames[0]);
 
   return publishUploadedSiteVersion(credentials, {
     siteId: publication.siteId,
@@ -83,7 +83,10 @@ export async function publishStaticSite(
     installSettings: publication.installSettings,
     publishedSiteWorkerModuleCode: publication.publishedSiteWorkerModuleCode,
     makeLive: publication.makeLive,
-    assetsCompletionToken: await uploadPublishedSiteAssets(credentials, publishedSiteWorkerName, publishedSiteAssets),
+    assetsCompletionToken: await uploadPublishedSiteAssets(
+      cloudflarePublishedSiteAssetsUploadCalls(credentials, publishedSiteWorkerName),
+      publishedSiteAssets,
+    ),
     redirectsFileContent,
     siteHostnames,
   });
@@ -151,30 +154,6 @@ export function publishedSiteWorkerBindings(
       : plainTextBinding("TURNSTILE_SECRET_KEY", ""),
     { type: "secret_text", name: "IP_HASH_SALT", text: installSettings.ipHashSalt },
   ];
-}
-
-/**
- * A built site's files as Cloudflare takes them: `_redirects` apart, since
- * it is a setting rather than a file, and a sitemap for the site's domain.
- */
-function preparePublishedSiteFiles(
-  staticSiteFiles: Map<string, string | Uint8Array>,
-  primarySiteHostname: string | undefined,
-): { publishedSiteAssets: PublishedSiteAsset[]; redirectsFileContent: string | undefined } {
-  const publishedSiteFiles = new Map(staticSiteFiles);
-  const redirectsFile = publishedSiteFiles.get("_redirects");
-  publishedSiteFiles.delete("_redirects");
-  if (primarySiteHostname && !publishedSiteFiles.has("sitemap.xml")) {
-    publishedSiteFiles.set("sitemap.xml", createPublishedSiteSitemap(`https://${primarySiteHostname}`, publishedSiteFiles.keys()));
-  }
-  const textEncoder = new TextEncoder();
-  return {
-    publishedSiteAssets: [...publishedSiteFiles].map(([sitePath, fileContent]) => ({
-      sitePath: `/${sitePath}`,
-      fileContent: typeof fileContent === "string" ? textEncoder.encode(fileContent) : fileContent,
-    })),
-    redirectsFileContent: typeof redirectsFile === "string" ? redirectsFile : undefined,
-  };
 }
 
 /** The id of the D1 database named in `published-site-worker/wrangler.jsonc`, which keeps form submissions. */

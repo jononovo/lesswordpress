@@ -12,7 +12,7 @@ import type { BuilderWorkerContext } from "../builder-worker-context";
 import { requireBuilderSite, requireWritableSite } from "../role-permissions/builder-route-gates";
 import { storeSiteFileContent } from "../site-files/site-file-contents";
 import { findSiteVersionFile, listSiteVersionFilesInFolder, saveSiteVersionFileStatement } from "../site-files/site-version-file-records";
-import { editableVersion, findSiteWriteTarget } from "../site-versions/site-write-target";
+import { countLiveVersionWriteStatements, editableVersion, findSiteWriteTarget } from "../site-versions/site-write-target";
 import { siteRouteParamsSchema } from "../sites/site-ids";
 
 const newArticleSchema = z.object({
@@ -73,6 +73,7 @@ export const siteNewsRoutes = new Hono<BuilderWorkerContext>()
         ...writeTarget.versionIds.map((versionId) =>
           saveSiteVersionFileStatement(database, versionId, { filePath: articlePath, contentHash, size: starterArticle.byteLength }),
         ),
+        ...countLiveVersionWriteStatements(database, site.id, writeTarget),
       ]);
       return c.json({ ok: true, slug, path: articlePath, draftVersion: writeTarget.draftVersion });
     },

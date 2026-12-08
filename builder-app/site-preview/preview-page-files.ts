@@ -1,6 +1,7 @@
 import { SHARED_SITE_ASSET_FILES } from "../../site-renderer/site-assets/shared-site-assets";
 import type { SiteFolder } from "../../site-renderer/site-folder";
 import { publishedSiteFileContentType } from "../../site-publisher/published-site-file-content-types";
+import { encodeSiteFileContentAsBase64 } from "../../site-publisher/site-file-content-base64";
 import { publicSiteFilePathAt, resolvePageReference } from "./preview-addresses";
 
 /** Elements whose `src` loads a file, and the other attributes that do. Links to files are followed when they're clicked instead. */
@@ -170,13 +171,13 @@ function textOf(content: Uint8Array | string): string {
 }
 
 function textDataUrl(contentType: string, text: string): string {
-  return dataUrl(contentType, base64Of(textEncoder.encode(text)));
+  return dataUrl(contentType, encodeSiteFileContentAsBase64(textEncoder.encode(text)));
 }
 
 function bytesDataUrl(contentType: string, content: Uint8Array): string {
   let base64 = base64ByFileContent.get(content);
   if (base64 === undefined) {
-    base64 = base64Of(content);
+    base64 = encodeSiteFileContentAsBase64(content);
     base64ByFileContent.set(content, base64);
   }
   return dataUrl(contentType, base64);
@@ -185,13 +186,4 @@ function bytesDataUrl(contentType: string, content: Uint8Array): string {
 // The type loses its spaces (`text/css;charset=utf-8`), which would end the address in a srcset.
 function dataUrl(contentType: string, base64: string): string {
   return `data:${contentType.replace(/\s/g, "")};base64,${base64}`;
-}
-
-function base64Of(content: Uint8Array): string {
-  let binaryText = "";
-  // A slice at a time, since a call takes only so many arguments.
-  for (let sliceStart = 0; sliceStart < content.length; sliceStart += 0x8000) {
-    binaryText += String.fromCharCode(...content.subarray(sliceStart, sliceStart + 0x8000));
-  }
-  return btoa(binaryText);
 }

@@ -1,6 +1,5 @@
-import { parseResponse } from "hono/client";
+import { Link } from "react-router";
 import { hasCapability } from "../../builder-worker/role-permissions/role-capability-checks";
-import { builderApiClient } from "../builder-api/builder-api-client";
 import { useBuilderApiData } from "../builder-api/use-builder-api-data";
 import { Card, CardBody, CardHeader } from "../builder-ui/Card";
 import { Notice } from "../builder-ui/Notice";
@@ -8,17 +7,16 @@ import { useOpenSite } from "../open-site/open-site-context";
 import { usePublishedSiteSettings } from "../published-sites/published-site-settings-context";
 import { ConnectDomainPanel } from "../site-domains/ConnectDomainPanel";
 import { siteWorkersDevAddress } from "../site-domains/site-live-address";
+import { requestSiteFileList } from "../site-files/site-file-requests";
+import { requestSiteVersionList } from "../site-versions/site-version-list-request";
 
 /** How many files the live version has, and how many versions the site keeps. */
 async function loadSiteVersionCounts(siteId: string, liveVersion: string) {
-  const [liveVersionFiles, siteVersions] = await Promise.all([
-    parseResponse(builderApiClient.sites[":siteId"].files.$get({ param: { siteId }, query: { version: liveVersion } })),
-    parseResponse(builderApiClient.sites[":siteId"].versions.$get({ param: { siteId } })),
-  ]);
-  return { liveVersionFileCount: liveVersionFiles.items.length, versionCount: siteVersions.versions.length };
+  const [liveVersionFiles, siteVersions] = await Promise.all([requestSiteFileList(siteId, liveVersion), requestSiteVersionList(siteId)]);
+  return { liveVersionFileCount: liveVersionFiles.length, versionCount: siteVersions.versions.length };
 }
 
-/** Hosted's site dashboard: the live version, the site's versions and its addresses. */
+/** Hosted's site dashboard: the live version, the site's versions with a link to manage them, and its addresses. */
 export function SiteDashboardPage() {
   const { site, signedInMember, refreshOpenSite } = useOpenSite();
   const workersDevSubdomain = usePublishedSiteSettings()?.workersDevSubdomain ?? null;
@@ -51,6 +49,9 @@ export function SiteDashboardPage() {
           </CardHeader>
           <CardBody>
             <p className="text-2xl font-semibold">{versionCount}</p>
+            <Link to={`/sites/${site.id}/versions`} className="text-xs text-neutral-600 hover:underline">
+              Manage versions →
+            </Link>
           </CardBody>
         </Card>
       </div>
@@ -61,7 +62,7 @@ export function SiteDashboardPage() {
         <CardBody>
           <ConnectDomainPanel
             siteId={site.id}
-            freeAddress={siteWorkersDevAddress(site.id, workersDevSubdomain)}
+            freeAddress={siteWorkersDevAddress(site, workersDevSubdomain)}
             domains={site.domains}
             canManageDomains={hasCapability(signedInMember.role, "site.manage", { siteLocked: site.lockedAt !== null })}
             onDomainsChanged={refreshOpenSite}

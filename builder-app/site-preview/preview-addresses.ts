@@ -1,4 +1,4 @@
-import { PUBLIC_SITE_FOLDERS } from "../../site-renderer/build-static-site-files";
+import { isPublicSiteFilePath } from "../../site-renderer/build-static-site-files";
 import { pagePathOf } from "../../site-renderer/markdown-pages/markdown-pages";
 
 /**
@@ -44,7 +44,7 @@ export function resolvePageReference(reference: string, pageAddress: string): { 
 /** The site file the published site serves at a path, from its public folders: `/images/logo.png` → `images/logo.png`. */
 export function publicSiteFilePathAt(sitePath: string): string | null {
   const filePath = sitePath.slice(1);
-  return PUBLIC_SITE_FOLDERS.some((folder) => filePath.startsWith(`${folder}/`)) ? filePath : null;
+  return isPublicSiteFilePath(filePath) ? filePath : null;
 }
 
 type PreviewLinkTarget =

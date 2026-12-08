@@ -3,9 +3,10 @@ import { hashSiteFileContent } from "../../site-publisher/site-file-content-hash
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { requireBuilderApiFileResponse } from "../builder-api/builder-api-file-response";
 
-/** The files of the version being edited (the draft, else the live version), with their content hashes. */
-export async function requestSiteFileList(siteId: string) {
-  return (await parseResponse(builderApiClient.sites[":siteId"].files.$get({ param: { siteId }, query: {} }))).items;
+/** The files of a version of the site, with their content hashes: the one asked for, or else the one being edited (the draft, else the live version). */
+export async function requestSiteFileList(siteId: string, versionId?: string) {
+  const versionQuery = versionId === undefined ? {} : { version: versionId };
+  return (await parseResponse(builderApiClient.sites[":siteId"].files.$get({ param: { siteId }, query: versionQuery }))).items;
 }
 
 export type SiteFile = Awaited<ReturnType<typeof requestSiteFileList>>[number];
@@ -20,7 +21,7 @@ const requestedSiteFileContents = new Map<string, Promise<Uint8Array<ArrayBuffer
 export function requestSiteFileContent(contentHash: string): Promise<Uint8Array<ArrayBuffer>> {
   let siteFileContent = requestedSiteFileContents.get(contentHash);
   if (!siteFileContent) {
-    siteFileContent = fetchSiteFileContent(contentHash);
+    siteFileContent = downloadSiteFileContent(contentHash);
     requestedSiteFileContents.set(contentHash, siteFileContent);
     // A failed fetch is tried again the next time the content is asked for.
     siteFileContent.catch(() => requestedSiteFileContents.delete(contentHash));
@@ -28,7 +29,12 @@ export function requestSiteFileContent(contentHash: string): Promise<Uint8Array<
   return siteFileContent;
 }
 
-async function fetchSiteFileContent(contentHash: string): Promise<Uint8Array<ArrayBuffer>> {
+/**
+ * A site file's bytes by its content hash, not kept: an upload reads each
+ * file once, and keeping a site's whole media library for the visit would
+ * fill the tab's memory. The browser's own cache still has them.
+ */
+export async function downloadSiteFileContent(contentHash: string): Promise<Uint8Array<ArrayBuffer>> {
   const contentResponse = await requireBuilderApiFileResponse(
     builderApiClient["site-file-contents"][":contentHash"].$get({ param: { contentHash } }),
   );

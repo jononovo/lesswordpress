@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeCloudflareApi, testCredentials, type RecordedCloudflareApiCall } from "./fake-cloudflare-api-for-tests";
 import { publishStaticSite, publishedSiteWorkerBindings, type StaticSitePublication } from "./publish-static-site";
+import { preparePublishedSiteFiles } from "./published-site-files";
 import { PUBLISHED_SITE_WORKER_WRANGLER_CONFIG } from "./published-site-worker-config";
 import { publishedSiteWorkerNameForSite } from "./published-site-worker-name";
 import { createPublishedSiteSitemap } from "./published-site-sitemap";
+import { hashSiteFileContent } from "./site-file-content-hashes";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -115,6 +117,32 @@ describe("publishing a built site", () => {
     expect(publishedSiteWorkerBindings(codejikaPublication, "d1-database-id").map((binding) => binding.name).sort()).toEqual(
       bindingNamesTheScriptReads.sort(),
     );
+  });
+});
+
+describe("a built site's files as Cloudflare takes them", () => {
+  it("hashes the files at hand, adds the public files unread, and keeps the redirects apart", async () => {
+    const logo = { sitePath: "/images/logo.png", contentHash: "c".repeat(64), size: 4, readFileContent: vi.fn(async () => new Uint8Array(4)) };
+
+    const { publishedSiteAssets, redirectsFileContent } = await preparePublishedSiteFiles(
+      new Map([
+        ["index.html", "<h1>Home</h1>"],
+        ["_redirects", "/old /about 308\n"],
+      ]),
+      [logo],
+      "codejika.com",
+    );
+
+    expect(redirectsFileContent).toBe("/old /about 308\n");
+    expect(publishedSiteAssets.map((publishedSiteAsset) => publishedSiteAsset.sitePath).sort()).toEqual(["/images/logo.png", "/index.html", "/sitemap.xml"]);
+    expect(publishedSiteAssets.find((publishedSiteAsset) => publishedSiteAsset.sitePath === "/index.html")).toMatchObject({
+      contentHash: await hashSiteFileContent(new TextEncoder().encode("<h1>Home</h1>")),
+      size: 13,
+    });
+    expect(publishedSiteAssets).toContain(logo);
+    expect(logo.readFileContent).not.toHaveBeenCalled();
+    const sitemap = publishedSiteAssets.find((publishedSiteAsset) => publishedSiteAsset.sitePath === "/sitemap.xml")!;
+    expect(new TextDecoder().decode(await sitemap.readFileContent())).toContain("<loc>https://codejika.com/</loc>");
   });
 });
 

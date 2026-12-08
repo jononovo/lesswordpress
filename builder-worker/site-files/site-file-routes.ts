@@ -9,7 +9,7 @@ import { refuseInvalidBuilderRequest } from "../builder-request-validation";
 import type { BuilderWorkerContext } from "../builder-worker-context";
 import { requireBuilderSite, requireSiteVersion, requireWritableSite } from "../role-permissions/builder-route-gates";
 import { SITE_VERSION_ID_RULE } from "../site-versions/site-version-records";
-import { editableVersion, findSiteWriteTarget } from "../site-versions/site-write-target";
+import { countLiveVersionWriteStatements, editableVersion, findSiteWriteTarget } from "../site-versions/site-write-target";
 import { siteRouteParamsSchema } from "../sites/site-ids";
 import type { BuilderSite } from "../sites/site-records";
 import { contentHashHeaderSchema, readSiteFileContent, SITE_FILE_SANDBOX_HEADERS, storeSiteFileContent } from "./site-file-contents";
@@ -93,6 +93,7 @@ export const siteFileRoutes = new Hono<BuilderWorkerContext>()
         ...writeTarget.versionIds.map((versionId) =>
           saveSiteVersionFileStatement(database, versionId, { filePath, contentHash, size: fileSize }),
         ),
+        ...countLiveVersionWriteStatements(database, site.id, writeTarget),
       ]);
       return c.json({ ok: true, draftVersion: writeTarget.draftVersion });
     },
@@ -130,6 +131,7 @@ export const siteFileRoutes = new Hono<BuilderWorkerContext>()
           metadata: { version: writeTarget.versionIds[0], movedFrom: filePath },
         }),
         ...writeTarget.versionIds.map((versionId) => moveSiteVersionFileStatement(database, versionId, filePath, newPath)),
+        ...countLiveVersionWriteStatements(database, site.id, writeTarget),
       ]);
       return c.json({ ok: true, draftVersion: writeTarget.draftVersion });
     },
@@ -149,6 +151,7 @@ export const siteFileRoutes = new Hono<BuilderWorkerContext>()
         metadata: { version: writeTarget.versionIds[0], deleted: true },
       }),
       ...writeTarget.versionIds.map((versionId) => deleteSiteVersionFileStatement(database, versionId, filePath)),
+      ...countLiveVersionWriteStatements(database, site.id, writeTarget),
     ]);
     return c.json({ ok: true, draftVersion: writeTarget.draftVersion });
   });

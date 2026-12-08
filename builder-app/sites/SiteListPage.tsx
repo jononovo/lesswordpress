@@ -1,16 +1,18 @@
 import { ArrowRight, ExternalLink, Lock } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { TopBar } from "../app-shell/TopBar";
 import { useBuilderApiData } from "../builder-api/use-builder-api-data";
 import { Card, CardBody } from "../builder-ui/Card";
 import { Notice } from "../builder-ui/Notice";
 import { usePublishedSiteSettings } from "../published-sites/published-site-settings-context";
+import { siteLiveVersionIsOnline } from "../published-sites/site-online-status";
 import { siteLiveAddress } from "../site-domains/site-live-address";
 import { AddSiteMenu } from "./AddSiteMenu";
 import { SiteCardMenu } from "./SiteCardMenu";
 import { requestSiteList } from "./site-list-request";
 
-/** Hosted's dashboard: every site as a card, with "Add new site" and each site's menu. */
+/** Hosted's dashboard: every site as a card, with "Add new site" and each site's menu, and which sites aren't online as they are. */
 export function SiteListPage() {
   const siteList = useBuilderApiData(requestSiteList, "site-list");
   const workersDevSubdomain = usePublishedSiteSettings()?.workersDevSubdomain ?? null;
@@ -41,22 +43,15 @@ export function SiteListPage() {
                           <p className="text-xs text-neutral-500">{site.id}</p>
                         </div>
                         <div className="flex flex-shrink-0 items-start gap-1">
-                          {site.draftVersion && (
-                            <span
-                              className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-                              title="Saved changes that aren't live yet. Publish them from the site's pages."
-                            >
-                              draft
-                            </span>
+                          {site.draftVersion && <SiteCardBadge title="Saved changes that aren't live yet. Publish them from the site's pages.">draft</SiteCardBadge>}
+                          {!siteLiveVersionIsOnline(site) && (
+                            <SiteCardBadge title="The live version isn't online yet. Put it online from the site's pages.">not online</SiteCardBadge>
                           )}
                           {site.lockedAt && (
-                            <span
-                              className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-                              title="Site is locked. Unlock from the menu to edit."
-                            >
+                            <SiteCardBadge title="Site is locked. Unlock from the menu to edit.">
                               <Lock className="h-3 w-3" aria-hidden="true" />
                               locked
-                            </span>
+                            </SiteCardBadge>
                           )}
                           <SiteCardMenu siteId={site.id} displayName={site.displayName} locked={site.lockedAt !== null} onSiteChanged={siteList.reload} />
                         </div>
@@ -97,5 +92,14 @@ export function SiteListPage() {
         )}
       </div>
     </>
+  );
+}
+
+/** Hosted's amber badge on a site card, with what it means on hover. */
+function SiteCardBadge({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800" title={title}>
+      {children}
+    </span>
   );
 }
