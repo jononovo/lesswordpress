@@ -70,6 +70,37 @@ export function useModalDialogSend(onClose: () => void) {
   return { busy, sendError, submit };
 }
 
+interface ModalDialogHeaderProps {
+  title: ReactNode;
+  /** What the dialog does, under its title. */
+  description: ReactNode;
+  busy: boolean;
+  onClose: () => void;
+}
+
+/** Hosted's dialog header with a close button: the title and what the dialog does, and × at the right, off while sending. */
+export function ModalDialogHeader({ title, description, busy, onClose }: ModalDialogHeaderProps) {
+  return (
+    <header className="flex items-start justify-between gap-4">
+      <div>
+        <h2 className="text-lg font-semibold text-neutral-900">{title}</h2>
+        <p className="mt-1 text-sm text-neutral-500">{description}</p>
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        disabled={busy}
+        aria-label="Close"
+        className="-mr-2 -mt-2 rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+      >
+        <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path strokeLinecap="round" d="M6 6l8 8M14 6l-8 8" />
+        </svg>
+      </button>
+    </header>
+  );
+}
+
 interface ModalDialogFooterProps {
   /** Why the last send failed, or what the dialog still needs, shown above the buttons. */
   sendError: ReactNode;
