@@ -1,4 +1,5 @@
 import { parseResponse } from "hono/client";
+import { Link } from "react-router";
 import { hasCapability } from "../../builder-worker/role-permissions/role-capability-checks";
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { useBuilderApiData } from "../builder-api/use-builder-api-data";
@@ -18,7 +19,7 @@ async function loadSiteVersionCounts(siteId: string, liveVersion: string) {
   return { liveVersionFileCount: liveVersionFiles.items.length, versionCount: siteVersions.versions.length };
 }
 
-/** Hosted's site dashboard: the live version, the site's versions and its addresses. */
+/** Hosted's site dashboard: the live version, the site's versions with a link to manage them, and its addresses. */
 export function SiteDashboardPage() {
   const { site, signedInMember, refreshOpenSite } = useOpenSite();
   const workersDevSubdomain = usePublishedSiteSettings()?.workersDevSubdomain ?? null;
@@ -51,6 +52,9 @@ export function SiteDashboardPage() {
           </CardHeader>
           <CardBody>
             <p className="text-2xl font-semibold">{versionCount}</p>
+            <Link to={`/sites/${site.id}/versions`} className="text-xs text-neutral-600 hover:underline">
+              Manage versions →
+            </Link>
           </CardBody>
         </Card>
       </div>

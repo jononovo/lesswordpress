@@ -10,6 +10,7 @@ import { SiteDashboardPage } from "./site-dashboard/SiteDashboardPage";
 import { SiteFilesPage } from "./site-files/SiteFilesPage";
 import { SiteImagesPage } from "./site-images/SiteImagesPage";
 import { SiteNewsPage } from "./site-news/SiteNewsPage";
+import { SiteVersionsPage } from "./site-versions/SiteVersionsPage";
 import { SiteListPage } from "./sites/SiteListPage";
 import { SubmissionDetailPage } from "./submissions/SubmissionDetailPage";
 import { SubmissionListPage } from "./submissions/SubmissionListPage";
@@ -34,6 +35,7 @@ export function BuilderApp() {
             <Route path="dashboard" element={<SiteDashboardPage />} />
             <Route path="files" element={<SiteFilesPage />} />
             <Route path="news" element={<SiteNewsPage />} />
+            <Route path="versions" element={<SiteVersionsPage />} />
             <Route path="images" element={<SiteImagesPage />} />
           </Route>
         </Routes>
