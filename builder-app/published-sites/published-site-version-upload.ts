@@ -8,7 +8,7 @@ import {
 import { preparePublishedSiteFiles } from "../../site-publisher/published-site-files";
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { requestOpenSiteRecord } from "../open-site/open-site-context";
-import { requestSiteFileContent, requestSiteFileList } from "../site-files/site-file-requests";
+import { downloadSiteFileContent, requestSiteFileList } from "../site-files/site-file-requests";
 import { siteVersionFolder } from "../site-files/site-version-folder";
 import { requestPublishedSiteSettings } from "./published-site-settings-context";
 
@@ -58,7 +58,7 @@ async function uploadPublishedSiteVersion(site: { id: string; domains: string[] 
         sitePath: `/${publicFile.path}`,
         contentHash: publicFile.contentHash,
         size: publicFile.size,
-        readFileContent: () => requestSiteFileContent(publicFile.contentHash),
+        readFileContent: () => downloadSiteFileContent(publicFile.contentHash),
       }),
     );
   const { publishedSiteAssets, redirectsFileContent } = await preparePublishedSiteFiles(renderedSiteFiles, publicSiteAssets, site.domains[0]);
