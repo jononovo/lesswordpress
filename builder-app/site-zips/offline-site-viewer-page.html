@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Site preview</title>
+    <style>
+      html,
+      body,
+      iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border: 0;
+      }
+    </style>
+
+    <!--
+      Two ordinary script tags, no fetch() and no module imports, so the
+      viewer works when this file is opened from the computer (file://):
+        data.js   holds the site's pages, drawn by LessWordPress when the
+                  zip was downloaded;
+        viewer.js shows the page the address's hash names in the frame
+                  below, and follows its links.
+    -->
+    <script src="data.js"></script>
+    <script defer src="viewer.js"></script>
+  </head>
+  <body>
+    <noscript>
+      <p style="font: 14px/1.5 system-ui, sans-serif; padding: 1rem">
+        This offline preview needs JavaScript enabled to show the pages. The raw page files are still available under the site folder next to
+        this one.
+      </p>
+    </noscript>
+    <iframe title="Site preview"></iframe>
+  </body>
+</html>

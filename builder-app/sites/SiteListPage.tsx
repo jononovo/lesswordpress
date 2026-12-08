@@ -24,7 +24,7 @@ export function SiteListPage() {
         {siteList.loadError && <Notice tone="error">{siteList.loadError}</Notice>}
         {sites?.length === 0 && (
           <Notice tone="info" title="No sites yet">
-            Click <strong>Add new site</strong> in the top right to clone the <code>default</code> template.
+            Click <strong>Add new site</strong> in the top right to import a site from a zip, or clone the <code>default</code> template.
           </Notice>
         )}
         {sites && sites.length > 0 && (

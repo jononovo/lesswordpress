@@ -1,16 +1,13 @@
 import { z } from "zod";
 import { siteFileContentHashSchema } from "./site-file-contents";
-import { siteFilePathSchema } from "./site-file-paths";
+import { siteFilePathSchema } from "./site-file-path-schema";
+import { MAX_UPLOADED_SITE_BYTES, MAX_UPLOADED_SITE_FILE_BYTES, MAX_UPLOADED_SITE_FILES } from "./uploaded-site-file-limits";
 
 /**
  * A whole site's files sent at once, which the browser unzips and uploads
- * one by one, then lists to make a new site or a new version. Capped as
- * hosted LessWordPress caps a site zip: 1000 files, 25 MB each, 200 MB in all.
+ * one by one, then lists to make a new site or a new version, within the
+ * limits in `uploaded-site-file-limits.ts`.
  */
-export const MAX_UPLOADED_SITE_FILE_BYTES = 25 * 1024 * 1024;
-const MAX_UPLOADED_SITE_FILES = 1000;
-const MAX_UPLOADED_SITE_BYTES = 200 * 1024 * 1024;
-
 export const uploadedSiteFilesSchema = z
   .array(
     z.object({

@@ -92,9 +92,10 @@ export async function renderStaticSiteFiles(siteFolder: SiteFolder, publishSetti
 
 /**
  * Every address the site may have content at: the home page, the news
- * index, each page file's address and each article's.
+ * index, each page file's address and each article's. The download's
+ * offline viewer draws them too.
  */
-async function listSiteAddresses(site: SiteToRender): Promise<string[]> {
+export async function listSiteAddresses(site: SiteToRender): Promise<string[]> {
   const addresses = new Set(["/", "/news"]);
   for (const path of await site.folder.listFilePaths("pages")) {
     const pageFile = /^pages\/(.+)\.(?:html|md)$/.exec(path);
