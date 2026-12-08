@@ -24,6 +24,9 @@
     "ACCESS_APPLICATION_AUDIENCE": "",
     "ACCESS_POLICY_ID": "",
     "CLOUDFLARE_ACCOUNT_ID": "",
-    "TURNSTILE_SITE_KEY": ""
+    "TURNSTILE_SITE_KEY": "",
+    // The CLI signs in with this Access service token's client ID, acting as this member.
+    "CLI_ACCESS_CLIENT_ID": "",
+    "CLI_MEMBER_EMAIL": ""
   }
 }

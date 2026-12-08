@@ -35,8 +35,9 @@ afterAll(async () => {
   await builderPlatform.dispose();
 });
 
-function signAccessJwt(claims: { email?: string; audience?: string; issuer?: string; expiresIn?: string }) {
-  return new SignJWT(claims.email ? { email: claims.email } : {})
+/** An Access JWT: a person's, with `email`, or a service token's, with `serviceTokenClientId` as its common_name. */
+function signAccessJwt(claims: { email?: string; serviceTokenClientId?: string; audience?: string; issuer?: string; expiresIn?: string }) {
+  return new SignJWT({ ...(claims.email && { email: claims.email }), ...(claims.serviceTokenClientId && { common_name: claims.serviceTokenClientId }) })
     .setProtectedHeader({ alg: "RS256", kid: "test-key" })
     .setIssuer(claims.issuer ?? `https://${TEST_TEAM_DOMAIN}`)
     .setAudience(claims.audience ?? TEST_APPLICATION_AUDIENCE)
@@ -77,6 +78,18 @@ describe("signing in through Cloudflare Access", () => {
       const response = await requestMe(accessJwt ? { "Cf-Access-Jwt-Assertion": accessJwt } : {}, ACCESS_SETTINGS);
       expect(response.status, String(accessJwt)).toBe(401);
     }
+  });
+
+  it("signs the CLI's service token in as the member the owner named, and no other service token", async () => {
+    const cliSettings = { ...ACCESS_SETTINGS, CLI_ACCESS_CLIENT_ID: "cli-token.access", CLI_MEMBER_EMAIL: "Thandi@Example.org" };
+    const cliJwt = await signAccessJwt({ serviceTokenClientId: "cli-token.access" });
+    const response = await requestMe({ "Cf-Access-Jwt-Assertion": cliJwt }, cliSettings);
+    expect(await response.json()).toEqual({ email: "thandi@example.org", role: "editor" });
+
+    const otherServiceTokenJwt = await signAccessJwt({ serviceTokenClientId: "another-token.access" });
+    expect((await requestMe({ "Cf-Access-Jwt-Assertion": otherServiceTokenJwt }, cliSettings)).status).toBe(401);
+    // Until the owner names one, no service token signs in.
+    expect((await requestMe({ "Cf-Access-Jwt-Assertion": cliJwt }, ACCESS_SETTINGS)).status).toBe(401);
   });
 
   it("leaves the health check open", async () => {

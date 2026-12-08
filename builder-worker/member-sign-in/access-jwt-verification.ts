@@ -8,20 +8,22 @@ export interface AccessApplicationSettings {
   applicationAudience: string;
 }
 
+/** Who an Access JWT signs in: a person, by email, or a service token such as the CLI's, by its client ID. */
+export type AccessJwtIdentity = { email: string } | { serviceTokenClientId: string };
+
 /** Each team's signing certificates, fetched once per Worker instance and refreshed by jose. */
 const accessCertificatesByTeamOrigin = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 /**
- * The signed-in person's email from the JWT Cloudflare Access sends with
- * every request (`Cf-Access-Jwt-Assertion`), once its signature checks
- * out against the team's certificates and it was issued by the team for
- * this application and hasn't expired. Null for any token that fails a
- * check, and for a service token, which has no email.
+ * Who the JWT Cloudflare Access sends with every request
+ * (`Cf-Access-Jwt-Assertion`) signs in, once its signature checks out
+ * against the team's certificates and it was issued by the team for this
+ * application and hasn't expired. Null for any token that fails a check.
  */
-export async function verifyAccessJwtEmail(
+export async function verifyAccessJwtIdentity(
   accessJwt: string,
   accessApplicationSettings: AccessApplicationSettings,
-): Promise<string | null> {
+): Promise<AccessJwtIdentity | null> {
   const teamOrigin = `https://${accessApplicationSettings.teamDomain}`;
   let accessCertificates = accessCertificatesByTeamOrigin.get(teamOrigin);
   if (!accessCertificates) {
@@ -34,7 +36,9 @@ export async function verifyAccessJwtEmail(
       audience: accessApplicationSettings.applicationAudience,
       algorithms: ["RS256"],
     });
-    return typeof payload.email === "string" ? payload.email : null;
+    if (typeof payload.email === "string") return { email: payload.email };
+    // A service token's JWT names its client ID, and no email.
+    return typeof payload.common_name === "string" ? { serviceTokenClientId: payload.common_name } : null;
   } catch {
     return null;
   }
