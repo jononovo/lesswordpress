@@ -110,7 +110,8 @@ interface ModalDialogFooterProps {
   busy: boolean;
   /** The submit button works once the dialog has what it needs. */
   canSubmit: boolean;
-  submitLabel: string;
+  /** The submit button's label, which may start with an icon, as Download options' does. */
+  submitLabel: ReactNode;
   /** The submit button's label while the change is sent, such as "Deleting…". */
   busyLabel: string;
   submitVariant?: ComponentProps<typeof Button>["variant"];
