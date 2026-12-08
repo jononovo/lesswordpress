@@ -11,7 +11,8 @@ import type { MemberRole } from "../../database/users-table";
  * - `site.manage`: create, import, delete sites, upload site files as a new version, connect and remove domains;
  * - `version.bump`: save a backup version;
  * - `version.restore`: put an older version back;
- * - `version.publish`: publish the draft or discard it; without it, a person's saves go live straight away;
+ * - `version.publish`: publish the draft or discard it; without it, a person's saves go live straight away.
+ *   It also uploads the site to Cloudflare (put it online, share a preview), which a locked site still allows;
  * - `members.manage`: add members, change their roles, remove them.
  */
 export const CAPABILITIES = [

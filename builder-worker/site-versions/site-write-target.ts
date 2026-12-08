@@ -5,6 +5,7 @@ import { auditLogEntryStatement } from "../audit-log/audit-log-entries";
 import type { SignedInMember } from "../builder-worker-context";
 import { canPublishDraft } from "../role-permissions/role-capability-checks";
 import { findBuilderSite, type BuilderSite } from "../sites/site-records";
+import { countLiveVersionChangeStatement } from "./live-version-changes";
 import { copySiteVersionStatements, deleteSiteVersionStatement, makeSiteVersionId } from "./site-version-records";
 
 /** The version the builder shows and edits: the draft when there is one, else the live version. */
@@ -38,6 +39,15 @@ export async function findSiteWriteTarget(
   }
   const draftVersion = site.draftVersion ?? (await openSiteDraft(database, site, signedInMember.email));
   return { versionIds: [draftVersion], draftVersion };
+}
+
+/**
+ * For a write's batch: counts it as a change to the live version when it
+ * goes there, so the site shows it isn't online yet. A write into the
+ * draft counts once Publish makes the draft live.
+ */
+export function countLiveVersionWriteStatements(database: DrizzleD1Database, siteId: string, writeTarget: SiteWriteTarget) {
+  return writeTarget.draftVersion === null ? [countLiveVersionChangeStatement(database, siteId)] : [];
 }
 
 /**

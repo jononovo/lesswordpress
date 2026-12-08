@@ -13,6 +13,7 @@ import { refuseInvalidBuilderRequest } from "../builder-request-validation";
 import type { BuilderWorkerContext, SignedInMember } from "../builder-worker-context";
 import { findCloudflareAccountCredentials } from "../cloudflare-account-credentials";
 import { requireBuilderSite, requireMemberCapability, requireSiteVersion } from "../role-permissions/builder-route-gates";
+import { recordLiveVersionOnlineStatement } from "../site-versions/live-version-changes";
 import { SITE_VERSION_ID_RULE } from "../site-versions/site-version-records";
 import { siteRouteParamsSchema } from "../sites/site-ids";
 import { publishedSiteInstallSettings } from "./published-site-install-settings";
@@ -29,14 +30,22 @@ const publishedSiteAssetsManifestSchema = z
   )
   .refine((manifest) => Object.keys(manifest).length <= MAX_PUBLISHED_SITE_FILES, `A site holds at most ${MAX_PUBLISHED_SITE_FILES} files`);
 
-const publishedSiteVersionSchema = z.object({
+const uploadedSiteVersionSchema = z.object({
   /** The builder version the browser built, which a live upload must be the live version. */
   siteVersion: z.string().regex(SITE_VERSION_ID_RULE),
   assetsCompletionToken: z.string().min(1).max(8192),
   /** The built site's `_redirects`, which Cloudflare takes as a setting, not a file. */
   redirectsFileContent: z.string().max(1024 * 1024).optional(),
-  makeLive: z.boolean(),
 });
+
+const publishedSiteVersionSchema = z.discriminatedUnion("makeLive", [
+  uploadedSiteVersionSchema.extend({
+    makeLive: z.literal(true),
+    /** The site's `liveVersionChangeCount` the browser read before listing the files it built, recorded as online after the deploy. */
+    liveVersionChangeCount: z.number().int().min(0),
+  }),
+  uploadedSiteVersionSchema.extend({ makeLive: z.literal(false) }),
+]);
 
 /**
  * Publish, in three steps the builder app takes after building a version
@@ -48,7 +57,8 @@ const publishedSiteVersionSchema = z.object({
  *    Cloudflare unread with the upload token;
  * 3. `versions`: the site's Worker version with the published-site
  *    script, its bindings and the redirects, made live (the live version
- *    only) or left behind its preview link (Share preview).
+ *    only, recorded as online at the change count it was built from) or
+ *    left behind its preview link (Share preview).
  *
  * All three need `version.publish`. A locked site may still be published:
  * its live version keeps taking new articles and images, which have to go
@@ -95,10 +105,16 @@ export const publishedSiteRoutes = new Hono<BuilderWorkerContext>()
     zValidator("json", publishedSiteVersionSchema, refuseInvalidBuilderRequest),
     async (c) => {
       const { database, site, credentials } = await requireSitePublishing(c.env, c.var.signedInMember, c.req.valid("param").siteId);
-      const { siteVersion, assetsCompletionToken, redirectsFileContent, makeLive } = c.req.valid("json");
+      const uploadedSiteVersion = c.req.valid("json");
+      const { siteVersion, assetsCompletionToken, redirectsFileContent, makeLive } = uploadedSiteVersion;
       await requireSiteVersion(database, site, siteVersion);
-      if (makeLive && siteVersion !== site.liveVersion) {
-        refuseBuilderRequest(409, { error: "Only the live version goes online. Publish the draft or restore the version first." });
+      if (uploadedSiteVersion.makeLive) {
+        if (siteVersion !== site.liveVersion) {
+          refuseBuilderRequest(409, { error: "Only the live version goes online. Publish the draft or restore the version first." });
+        }
+        if (uploadedSiteVersion.liveVersionChangeCount > site.liveVersionChangeCount) {
+          refuseBuilderRequest(409, { error: `The live version has had ${site.liveVersionChangeCount} changes, not ${uploadedSiteVersion.liveVersionChangeCount}.` });
+        }
       }
       const installSettings = await publishedSiteInstallSettings(c.env, site.id);
       if (!makeLive && !(await publishedSiteWorkerExists(credentials, publishedSiteWorkerNameForSite(site.id)))) {
@@ -116,13 +132,16 @@ export const publishedSiteRoutes = new Hono<BuilderWorkerContext>()
         siteHostnames: site.domains,
       });
       const previewLink = publication.previewLink ?? null;
-      await auditLogEntryStatement(database, {
-        actorEmail: c.var.signedInMember.email,
-        action: makeLive ? "published-site.deploy" : "published-site.preview",
-        siteId: site.id,
-        target: siteVersion,
-        metadata: { cloudflareVersionId: publication.versionId, previewLink, isLive: publication.isLive },
-      });
+      await database.batch([
+        auditLogEntryStatement(database, {
+          actorEmail: c.var.signedInMember.email,
+          action: makeLive ? "published-site.deploy" : "published-site.preview",
+          siteId: site.id,
+          target: siteVersion,
+          metadata: { cloudflareVersionId: publication.versionId, previewLink, isLive: publication.isLive },
+        }),
+        ...(uploadedSiteVersion.makeLive ? [recordLiveVersionOnlineStatement(database, site.id, uploadedSiteVersion.liveVersionChangeCount)] : []),
+      ]);
       return c.json({ ...publication, previewLink });
     },
   );

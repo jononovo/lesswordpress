@@ -5,6 +5,7 @@ import { sitesTable } from "../../database/sites-table";
 import { auditLogEntryStatement } from "../audit-log/audit-log-entries";
 import type { SignedInMember } from "../builder-worker-context";
 import type { BuilderSite } from "../sites/site-records";
+import { countLiveVersionChangeStatement } from "./live-version-changes";
 import {
   copySiteVersionStatements,
   createSiteVersionStatements,
@@ -104,10 +105,11 @@ export async function createUploadedSiteVersion(
   return uploadedVersionId;
 }
 
-/** Puts a version live and discards the open draft. */
+/** Puts a version live, counted as a change to the live version, and discards the open draft. */
 function makeLiveStatements(database: DrizzleD1Database, site: BuilderSite, liveVersionId: string) {
   return [
     database.update(sitesTable).set({ liveVersion: liveVersionId, draftVersion: null, updatedAt: new Date() }).where(eq(sitesTable.id, site.id)),
+    countLiveVersionChangeStatement(database, site.id),
     ...(site.draftVersion ? [deleteSiteVersionStatement(database, site.draftVersion)] : []),
   ];
 }

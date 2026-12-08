@@ -107,7 +107,13 @@ describe("publishing a site from the builder", () => {
       EDITOR,
       "live-site",
       "versions",
-      sendJson({ siteVersion: liveVersion, assetsCompletionToken: "completion-token", redirectsFileContent: "/old /new 308\n", makeLive: true }),
+      sendJson({
+        siteVersion: liveVersion,
+        assetsCompletionToken: "completion-token",
+        redirectsFileContent: "/old /new 308\n",
+        makeLive: true,
+        liveVersionChangeCount: 0,
+      }),
     );
 
     expect(await response.json()).toEqual({
@@ -147,7 +153,12 @@ describe("publishing a site from the builder", () => {
     const saveResponse = await builderPlatform.putFileAs(EDITOR, "/api/builder/sites/draft-online/files/pages/index.html", "<h1>Draft</h1>");
     const { draftVersion } = await saveResponse.json<{ draftVersion: string }>();
     fakeCloudflareApi(answerForAccount(true));
-    const response = await publishRequest(EDITOR, "draft-online", "versions", sendJson({ siteVersion: draftVersion, assetsCompletionToken: "t", makeLive: true }));
+    const response = await publishRequest(
+      EDITOR,
+      "draft-online",
+      "versions",
+      sendJson({ siteVersion: draftVersion, assetsCompletionToken: "t", makeLive: true, liveVersionChangeCount: 0 }),
+    );
     expect(response.status).toBe(409);
   });
 
@@ -175,11 +186,57 @@ describe("publishing a site from the builder", () => {
   it("needs version.publish and the Cloudflare settings, but not an unlocked site", async () => {
     const { liveVersion } = await builderPlatform.createSiteAs(ADMIN, "publish-gates");
     fakeCloudflareApi(answerForAccount(true));
-    const versionBody = sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: true });
+    const versionBody = sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: true, liveVersionChangeCount: 0 });
     expect((await publishRequest(NEWS_CONTRIBUTOR, "publish-gates", "versions", versionBody)).status).toBe(403);
     expect((await publishRequest(EDITOR, "publish-gates", "versions", versionBody, { ...PUBLISHING_SETTINGS, CLOUDFLARE_API_TOKEN: "" })).status).toBe(503);
     await builderPlatform.requestAs(ADMIN, "/api/builder/sites/publish-gates/lock", { method: "POST" });
     expect((await publishRequest(EDITOR, "publish-gates", "versions", versionBody)).status).toBe(200);
+  });
+
+  it("records the change count the browser built the live version from as online, after the deploy", async () => {
+    const { liveVersion } = await builderPlatform.createSiteAs(ADMIN, "online-site");
+    expect(await builderPlatform.findSite("online-site")).toMatchObject({ liveVersionChangeCount: 0, onlineLiveVersionChangeCount: null });
+    await builderPlatform.sendJsonAs(NEWS_CONTRIBUTOR, "POST", "/api/builder/sites/online-site/news", { title: "Open day", slug: "open-day" });
+    fakeCloudflareApi(answerForAccount(true));
+    const putOnline = (liveVersionChangeCount: number) =>
+      publishRequest(EDITOR, "online-site", "versions", sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: true, liveVersionChangeCount }));
+
+    expect((await putOnline(1)).status).toBe(200);
+    expect(await builderPlatform.findSite("online-site")).toMatchObject({ liveVersionChangeCount: 1, onlineLiveVersionChangeCount: 1 });
+
+    // A slower upload of the version before the article deploys last, so that is what's online.
+    expect((await putOnline(0)).status).toBe(200);
+    expect(await builderPlatform.findSite("online-site")).toMatchObject({ liveVersionChangeCount: 1, onlineLiveVersionChangeCount: 0 });
+    const siteRecord = await (await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/sites/online-site")).json();
+    expect(siteRecord).toMatchObject({ liveVersionChangeCount: 1, onlineLiveVersionChangeCount: 0 });
+  });
+
+  it("refuses a change count ahead of the site's, and records nothing for a preview or a failed deploy", async () => {
+    const { liveVersion } = await builderPlatform.createSiteAs(ADMIN, "not-online-site");
+    fakeCloudflareApi(answerForAccount(true));
+    const aheadResponse = await publishRequest(
+      EDITOR,
+      "not-online-site",
+      "versions",
+      sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: true, liveVersionChangeCount: 1 }),
+    );
+    expect(aheadResponse.status).toBe(409);
+    expect(await aheadResponse.json()).toEqual({ error: "The live version has had 0 changes, not 1." });
+    const previewResponse = await publishRequest(EDITOR, "not-online-site", "versions", sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: false }));
+    expect(previewResponse.status).toBe(200);
+
+    vi.restoreAllMocks();
+    fakeCloudflareApi((apiCall) =>
+      apiCall.url.pathname.endsWith("/deployments") ? { httpStatus: 500, errors: [{ code: 10013, message: "deploy failed" }] } : answerForAccount(true)(apiCall),
+    );
+    const failedResponse = await publishRequest(
+      EDITOR,
+      "not-online-site",
+      "versions",
+      sendJson({ siteVersion: liveVersion, assetsCompletionToken: "t", makeLive: true, liveVersionChangeCount: 0 }),
+    );
+    expect(failedResponse.status).toBe(502);
+    expect(await builderPlatform.findSite("not-online-site")).toMatchObject({ liveVersionChangeCount: 0, onlineLiveVersionChangeCount: null });
   });
 
   it("answers the Turnstile site key forms are built with, and no workers.dev subdomain without the Cloudflare settings", async () => {
