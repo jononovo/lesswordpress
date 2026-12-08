@@ -62,7 +62,8 @@ export const masterFileRoutes = new Hono<BuilderWorkerContext>()
       const emailSettings = emailSettingsSchema.safeParse(parseJsonOrUndefined(c.req.valid("json").content));
       if (!emailSettings.success) {
         const [firstIssue] = emailSettings.error.issues;
-        refuseBuilderRequest(400, { error: `${EMAIL_SETTINGS_PATH}: ${firstIssue?.path.join(".") || "file"}: ${firstIssue?.message ?? "Invalid"}` });
+        // The file is the one the request named, and the builder app puts its path in front of a refused save.
+        refuseBuilderRequest(400, { error: `${firstIssue?.path.join(".") || "file"}: ${firstIssue?.message ?? "Invalid"}` });
       }
       await saveEmailSettings(c.env.SITE_FILES, emailSettings.data);
       const database = drizzle(c.env.DB);

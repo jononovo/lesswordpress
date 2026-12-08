@@ -65,7 +65,7 @@ describe("Master Files", () => {
     expect(notJson.status).toBe(400);
     const badEmail = await saveMasterFile("_platform/email-config.json", JSON.stringify({ recipients: { default: "not-an-email" } }));
     expect(badEmail.status).toBe(400);
-    expect((await badEmail.json<{ error: string }>()).error).toMatch(/^_platform\/email-config\.json: recipients\.default:/);
+    expect((await badEmail.json<{ error: string }>()).error).toMatch(/^recipients\.default: /);
     expect(await readEmailSettings()).toEqual(savedSettings);
     expect((await saveMasterFile("_platform/apis.json", "{}")).status).toBe(404);
     expect((await saveMasterFile("_platform/email-config.json", "{}", EDITOR)).status).toBe(403);
