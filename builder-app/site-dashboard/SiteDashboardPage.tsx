@@ -65,7 +65,7 @@ export function SiteDashboardPage() {
         <CardBody>
           <ConnectDomainPanel
             siteId={site.id}
-            freeAddress={siteWorkersDevAddress(site.id, workersDevSubdomain)}
+            freeAddress={siteWorkersDevAddress(site, workersDevSubdomain)}
             domains={site.domains}
             canManageDomains={hasCapability(signedInMember.role, "site.manage", { siteLocked: site.lockedAt !== null })}
             onDomainsChanged={refreshOpenSite}

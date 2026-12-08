@@ -5,12 +5,13 @@ import { useBuilderApiData } from "../builder-api/use-builder-api-data";
 import { Card, CardBody } from "../builder-ui/Card";
 import { Notice } from "../builder-ui/Notice";
 import { usePublishedSiteSettings } from "../published-sites/published-site-settings-context";
+import { siteLiveVersionIsOnline } from "../published-sites/site-online-status";
 import { siteLiveAddress } from "../site-domains/site-live-address";
 import { AddSiteMenu } from "./AddSiteMenu";
 import { SiteCardMenu } from "./SiteCardMenu";
 import { requestSiteList } from "./site-list-request";
 
-/** Hosted's dashboard: every site as a card, with "Add new site" and each site's menu. */
+/** Hosted's dashboard: every site as a card, with "Add new site" and each site's menu, and which sites aren't online as they are. */
 export function SiteListPage() {
   const siteList = useBuilderApiData(requestSiteList, "site-list");
   const workersDevSubdomain = usePublishedSiteSettings()?.workersDevSubdomain ?? null;
@@ -47,6 +48,14 @@ export function SiteListPage() {
                               title="Saved changes that aren't live yet. Publish them from the site's pages."
                             >
                               draft
+                            </span>
+                          )}
+                          {!siteLiveVersionIsOnline(site) && (
+                            <span
+                              className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                              title="The live version isn't online yet. Put it online from the site's pages."
+                            >
+                              not online
                             </span>
                           )}
                           {site.lockedAt && (

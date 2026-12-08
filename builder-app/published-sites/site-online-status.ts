@@ -9,3 +9,8 @@ interface SiteLiveVersionChangeCounts {
 export function siteLiveVersionIsOnline(site: SiteLiveVersionChangeCounts): boolean {
   return site.onlineLiveVersionChangeCount === site.liveVersionChangeCount;
 }
+
+/** Has the site been put online at least once? Until then its addresses lead nowhere. */
+export function siteHasBeenPutOnline(site: Pick<SiteLiveVersionChangeCounts, "onlineLiveVersionChangeCount">): boolean {
+  return site.onlineLiveVersionChangeCount !== null;
+}
