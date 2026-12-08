@@ -19,8 +19,12 @@
     "lesswordpress": "node --env-file-if-exists=.env dist/cli/lesswordpress-cli.js"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.115",
+    "@ai-sdk/openai-compatible": "^3.0.100",
+    "@ai-sdk/react": "^4.0.196",
     "@hono/zod-validator": "^0.9.1",
     "@monaco-editor/react": "^4.7.0",
+    "ai": "^7.1.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "fflate": "^0.8.3",

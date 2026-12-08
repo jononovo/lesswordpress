@@ -7,6 +7,8 @@ import { deleteSiteFile, moveSiteFile, requestSiteFileContent, requestSiteFileLi
 
 // The preview carries the site renderer, so it loads only when Preview opens.
 const LiveSitePreview = lazy(() => import("../site-preview/LiveSitePreview").then((previewModule) => ({ default: previewModule.LiveSitePreview })));
+// Stitch carries the AI SDK, so it loads only when its tab opens.
+const StitchPanel = lazy(() => import("../stitch/StitchPanel").then((stitchModule) => ({ default: stitchModule.StitchPanel })));
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -56,6 +58,21 @@ export function SiteFilesPage() {
               unsavedEdits={unsavedEdits}
               openFilePath={openFilePath}
               onDrawingChange={onDrawingChange}
+            />
+          </Suspense>
+        )}
+        renderStitchPanel={(stitchFileAccess) => (
+          <Suspense fallback={null}>
+            <StitchPanel
+              conversation={{
+                memberEmail: signedInMember.email,
+                memberRole: role,
+                siteId: site.id,
+                siteDisplayName: site.displayName,
+                siteLocked,
+                versionId: site.draftVersion ?? site.liveVersion,
+              }}
+              fileAccess={stitchFileAccess}
             />
           </Suspense>
         )}
