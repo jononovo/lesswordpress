@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
-import { isValidSiteId } from "../../site-publisher/published-site-worker-name";
+import { isValidSiteId, SITE_ID_RULE_MESSAGE } from "../../site-publisher/published-site-worker-name";
 import { refuseInvalidBuilderRequest } from "../builder-request-validation";
 import type { BuilderWorkerContext, SignedInMember } from "../builder-worker-context";
 import {
@@ -15,7 +15,7 @@ import { MAX_SITE_DOMAINS, siteHostnameSchema } from "../site-domains/site-hostn
 import { uploadedSiteFilesSchema } from "../site-files/uploaded-site-files";
 import { createSiteFromTemplate, createSiteFromUploadedFiles, type NewSite } from "./site-creation";
 import { deleteSite } from "./site-deletion";
-import { SITE_ID_RULE_MESSAGE, siteIdSchema, siteRouteParamsSchema } from "./site-ids";
+import { siteIdSchema, siteRouteParamsSchema } from "./site-ids";
 import { setSiteLocked } from "./site-lock";
 import { findBuilderSite, listBuilderSites } from "./site-records";
 

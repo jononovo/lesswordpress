@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
 import { BuilderApp } from "./BuilderApp";
+import "./builder-app.css";
 
 const builderAppRoot = document.getElementById("builder-app-root");
 if (!builderAppRoot) {
@@ -9,6 +11,8 @@ if (!builderAppRoot) {
 
 createRoot(builderAppRoot).render(
   <StrictMode>
-    <BuilderApp />
+    <BrowserRouter>
+      <BuilderApp />
+    </BrowserRouter>
   </StrictMode>,
 );

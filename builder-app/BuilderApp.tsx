@@ -1,22 +1,35 @@
-import { useEffect, useState } from "react";
-import { builderApiClient } from "./builder-api-client";
+import { Navigate, Route, Routes } from "react-router";
+import { PageNotFound } from "./app-shell/PageNotFound";
+import { RootShellLayout } from "./app-shell/RootShellLayout";
+import { MemberSignInGate } from "./member-sign-in/MemberSignInGate";
+import { MemberListPage } from "./members/MemberListPage";
+import { OpenSiteLayout } from "./open-site/OpenSiteLayout";
+import { PublishedSiteSettingsProvider } from "./published-sites/PublishedSiteSettingsProvider";
+import { SiteDashboardPage } from "./site-dashboard/SiteDashboardPage";
+import { SiteListPage } from "./sites/SiteListPage";
+import { SubmissionDetailPage } from "./submissions/SubmissionDetailPage";
+import { SubmissionListPage } from "./submissions/SubmissionListPage";
 
-type BuilderApiStatus = "checking" | "reachable" | "unreachable";
-
+/** The builder's screens by address, as hosted LessWordPress's pages. */
 export function BuilderApp() {
-  const [builderApiStatus, setBuilderApiStatus] = useState<BuilderApiStatus>("checking");
-
-  useEffect(() => {
-    builderApiClient.api.health
-      .$get()
-      .then((response) => setBuilderApiStatus(response.ok ? "reachable" : "unreachable"))
-      .catch(() => setBuilderApiStatus("unreachable"));
-  }, []);
-
   return (
-    <main>
-      <h1>LessWordPress</h1>
-      <p>Builder API: {builderApiStatus}</p>
-    </main>
+    <MemberSignInGate>
+      <PublishedSiteSettingsProvider>
+        <Routes>
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route element={<RootShellLayout />}>
+            <Route path="dashboard" element={<SiteListPage />} />
+            <Route path="submissions" element={<SubmissionListPage />} />
+            <Route path="submissions/:submissionId" element={<SubmissionDetailPage />} />
+            <Route path="members" element={<MemberListPage />} />
+            <Route path="*" element={<PageNotFound />} />
+          </Route>
+          <Route path="sites/:siteId" element={<OpenSiteLayout />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<SiteDashboardPage />} />
+          </Route>
+        </Routes>
+      </PublishedSiteSettingsProvider>
+    </MemberSignInGate>
   );
 }

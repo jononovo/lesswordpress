@@ -1,6 +1,5 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-
-export const SUBMISSION_STATUSES = ["new", "reviewed", "archived"] as const;
+import { SUBMISSION_STATUSES } from "./submission-statuses";
 
 export const submissionsTable = sqliteTable(
   "submissions",

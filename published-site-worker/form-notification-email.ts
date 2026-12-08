@@ -1,4 +1,4 @@
-import type { FormType } from "./form-submission-schemas";
+import type { FormType } from "./form-types";
 
 const DEFAULT_FORM_NOTIFICATION_SUBJECT = "[{siteName}] New {formType} submission";
 

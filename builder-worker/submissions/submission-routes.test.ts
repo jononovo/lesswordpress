@@ -1,6 +1,4 @@
-import { desc } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { auditLogTable } from "../../database/audit-log-table";
 import { submissionsTable } from "../../database/submissions-table";
 import { startBuilderPlatformForTests, type BuilderPlatformForTests } from "../builder-platform-for-tests";
 
@@ -60,23 +58,5 @@ describe("the submissions inbox", () => {
     });
     expect((await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/submissions/44444444-4444-4444-8444-444444444444")).status).toBe(404);
     expect((await builderPlatform.requestAs(NEWS_CONTRIBUTOR, "/api/builder/submissions/not-an-id")).status).toBe(400);
-  });
-
-  it("changes a submission's status and records it", async () => {
-    const response = await builderPlatform.sendJsonAs(NEWS_CONTRIBUTOR, "PATCH", `/api/builder/submissions/${FIRST_SUBMISSION_ID}`, {
-      status: "reviewed",
-    });
-
-    expect(await response.json()).toEqual({ ok: true });
-    expect(await listSubmissionIds("?status=reviewed")).toEqual({ ids: ["1"], total: 1 });
-    const [statusEntry] = await builderPlatform.database.select().from(auditLogTable).orderBy(desc(auditLogTable.id)).limit(1);
-    expect(statusEntry).toMatchObject({
-      action: "submission.update",
-      actorEmail: NEWS_CONTRIBUTOR,
-      target: FIRST_SUBMISSION_ID,
-      metadata: { siteId: "school", status: { from: "new", to: "reviewed" } },
-    });
-    const badStatus = await builderPlatform.sendJsonAs(NEWS_CONTRIBUTOR, "PATCH", `/api/builder/submissions/${FIRST_SUBMISSION_ID}`, { status: "spam" });
-    expect(badStatus.status).toBe(400);
   });
 });

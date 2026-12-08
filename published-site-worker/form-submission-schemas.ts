@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { FormType } from "./form-types";
 
 const honeypotField = z.string().max(0).optional().or(z.literal(""));
 
@@ -27,8 +28,4 @@ const funderInquiryFormPayloadSchema = z.object({
 export const FORM_PAYLOAD_SCHEMAS_BY_FORM_TYPE = {
   contact: contactFormPayloadSchema,
   "funder-inquiry": funderInquiryFormPayloadSchema,
-};
-
-export type FormType = keyof typeof FORM_PAYLOAD_SCHEMAS_BY_FORM_TYPE;
-
-export const FORM_TYPES = ["contact", "funder-inquiry"] as const satisfies readonly FormType[];
+} satisfies Record<FormType, z.ZodType>;
