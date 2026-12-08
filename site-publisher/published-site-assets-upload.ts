@@ -5,6 +5,7 @@ import {
   type RelayedRequestBody,
 } from "./cloudflare-api-request";
 import { publishedSiteFileContentType } from "./published-site-file-content-types";
+import { encodeSiteFileContentAsBase64 } from "./site-file-content-base64";
 import { hashSiteFileContent, publishedSiteAssetHash } from "./site-file-content-hashes";
 
 export interface PublishedSiteAsset {
@@ -66,7 +67,7 @@ export async function uploadPublishedSiteAssets(
       if (!manifestEntry) throw new Error(`Cloudflare asked for a file that isn't in this site (${assetHash})`);
       bucketUploadForm.append(
         assetHash,
-        new File([encodeBase64(manifestEntry.publishedSiteAsset.fileContent)], assetHash, {
+        new File([encodeSiteFileContentAsBase64(manifestEntry.publishedSiteAsset.fileContent)], assetHash, {
           type: publishedSiteFileContentType(manifestEntry.publishedSiteAsset.sitePath),
         }),
         assetHash,
@@ -110,12 +111,4 @@ export async function uploadPublishedSiteAssetsBucket(
     { method: "POST", bearerToken: uploadToken, ...bucketUpload },
   );
   return bucketUploadResult?.jwt || undefined;
-}
-
-function encodeBase64(fileContent: Uint8Array): string {
-  let binaryText = "";
-  for (let chunkStart = 0; chunkStart < fileContent.length; chunkStart += 0x8000) {
-    binaryText += String.fromCharCode(...fileContent.subarray(chunkStart, chunkStart + 0x8000));
-  }
-  return btoa(binaryText);
 }
