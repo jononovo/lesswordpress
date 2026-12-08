@@ -37,9 +37,9 @@ describe("links in a preview page", () => {
   });
 
   it("scrolls to a place on the same page without asking the builder", () => {
-    document.body.innerHTML = '<a href="#our-team">Our team</a><h2 id="our-team">Our team</h2>';
+    document.body.innerHTML = '<a href="#our%20team">Our team</a><h2 id="our team">Our team</h2>';
     const scrollIntoView = vi.fn();
-    document.getElementById("our-team")!.scrollIntoView = scrollIntoView;
+    document.getElementById("our team")!.scrollIntoView = scrollIntoView;
     const messageCount = postedMessages.length;
     const click = clickOn(document.querySelector("a")!);
     expect(click.defaultPrevented).toBe(true);
