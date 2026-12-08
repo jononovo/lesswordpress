@@ -1,13 +1,12 @@
 import { parseResponse } from "hono/client";
 import { Download, History, RotateCcw, Upload } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { hasCapability } from "../../builder-worker/role-permissions/role-capability-checks";
 import type { SiteDownloadChoices } from "../../site-zips/site-download-zip";
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
 import { useBuilderApiData } from "../builder-api/use-builder-api-data";
 import { Button } from "../builder-ui/Button";
-import { mergeClassNames } from "../builder-ui/class-names";
 import { Card, CardBody, CardHeader } from "../builder-ui/Card";
 import { Notice } from "../builder-ui/Notice";
 import { useOpenSite } from "../open-site/open-site-context";
@@ -38,6 +37,7 @@ export function SiteVersionsPage() {
   const canUploadZip = hasCapability(signedInMember.role, "site.manage", { siteLocked });
   const turnstileSiteKey = usePublishedSiteSettings()?.turnstileSiteKey ?? undefined;
   const [downloadOptionsOpen, setDownloadOptionsOpen] = useState(false);
+  const zipFileInput = useRef<HTMLInputElement>(null);
 
   async function changeVersions(busyLabel: string, versionChange: () => Promise<void>) {
     setError(null);
@@ -90,7 +90,6 @@ export function SiteVersionsPage() {
     });
   }
 
-  const uploadZipDisabled = busy === "upload" || putOnline.running;
   const siteVersions = versionList.data;
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-6">
@@ -108,28 +107,23 @@ export function SiteVersionsPage() {
           <Download className="h-4 w-4" /> Download zip
         </Button>
         {canUploadZip && (
-          <label className="inline-flex">
+          <>
             <input
+              ref={zipFileInput}
               type="file"
               accept=".zip,application/zip"
               className="hidden"
-              disabled={uploadZipDisabled}
               onChange={(changeEvent) => {
                 const zipFile = changeEvent.target.files?.[0];
                 changeEvent.target.value = "";
                 if (zipFile) void uploadZip(zipFile);
               }}
             />
-            <span
-              className={mergeClassNames(
-                "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-900",
-                uploadZipDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-neutral-100",
-              )}
-            >
+            <Button variant="secondary" onClick={() => zipFileInput.current?.click()} disabled={busy === "upload" || putOnline.running}>
               <Upload className="h-4 w-4" />
               {busy === "upload" ? "Uploading…" : "Upload zip"}
-            </span>
-          </label>
+            </Button>
+          </>
         )}
       </div>
       {downloadOptionsOpen && <DownloadOptionsDialog onClose={() => setDownloadOptionsOpen(false)} onDownload={downloadZip} />}
