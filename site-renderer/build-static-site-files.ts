@@ -16,9 +16,33 @@ export type StaticSiteFiles = Map<string, string | Uint8Array>;
  */
 export const PUBLIC_SITE_FOLDERS = ["images", "downloads"];
 
+/** What a build needs besides the site folder. */
+interface StaticSitePublishSettings {
+  /** The install's Cloudflare Turnstile site key, which forms show their spam check with. */
+  turnstileSiteKey?: string;
+}
+
 /**
  * Every file a static host serves for a site folder, so the site looks and
- * works as it does on hosted LessWordPress:
+ * works as it does on hosted LessWordPress: the files the renderer draws
+ * (`renderStaticSiteFiles`), and the site's `images/` and `downloads/` at
+ * the same addresses, read from the folder.
+ */
+export async function buildStaticSiteFiles(siteFolder: SiteFolder, publishSettings: StaticSitePublishSettings = {}): Promise<StaticSiteFiles> {
+  const files = await renderStaticSiteFiles(siteFolder, publishSettings);
+  for (const folder of PUBLIC_SITE_FOLDERS) {
+    for (const path of await siteFolder.listFilePaths(folder)) {
+      const content = await siteFolder.readBinaryFile(path);
+      if (content) files.set(path, content);
+    }
+  }
+  return files;
+}
+
+/**
+ * The files of a built site that the renderer draws. It never reads the
+ * public folders, so the builder app can publish a version without
+ * downloading its images and downloads:
  *
  * - a page for each address the site has content at: `index.html` for the
  *   home page, `<path>.html` for the others (`about.html`,
@@ -26,13 +50,9 @@ export const PUBLIC_SITE_FOLDERS = ["images", "downloads"];
  * - `404.html` for every other address;
  * - `_redirects` (Cloudflare's format) for the site's redirect list and
  *   the `/news/<slug>` forwards of articles at the site root;
- * - the site's `images/` and `downloads/`, at the same addresses;
  * - the shared stylesheets and scripts, under `shared-assets/`.
  */
-export async function buildStaticSiteFiles(
-  siteFolder: SiteFolder,
-  publishSettings: { turnstileSiteKey?: string } = {},
-): Promise<StaticSiteFiles> {
+export async function renderStaticSiteFiles(siteFolder: SiteFolder, publishSettings: StaticSitePublishSettings = {}): Promise<StaticSiteFiles> {
   const site = await openSiteToRender(siteFolder, publishSettings.turnstileSiteKey);
   const files: StaticSiteFiles = new Map();
 
@@ -61,12 +81,6 @@ export async function buildStaticSiteFiles(
   const redirects = [...articleForwards, ...redirectList];
   if (redirects.length > 0) files.set("_redirects", cloudflareRedirectsFile(redirects));
 
-  for (const folder of PUBLIC_SITE_FOLDERS) {
-    for (const path of await siteFolder.listFilePaths(folder)) {
-      const content = await siteFolder.readBinaryFile(path);
-      if (content) files.set(path, content);
-    }
-  }
   for (const [path, content] of Object.entries(SHARED_SITE_ASSET_FILES)) files.set(path, content);
   return files;
 }
