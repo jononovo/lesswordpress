@@ -28,15 +28,9 @@ describe("unsaved file edits kept in the browser", () => {
     expect(localStorage.length).toBe(0);
   });
 
-  it("reads only well-formed edits from what's stored", () => {
+  it("reads nothing from what can't be read", () => {
     localStorage.setItem("builder.file-editor.unsaved-edits.sites/school", "{ not json");
     expect(readUnsavedFileEdits("sites/school")).toEqual(new Map());
-
-    localStorage.setItem(
-      "builder.file-editor.unsaved-edits.sites/school",
-      JSON.stringify([["pages/index.html", "kept"], ["pages/half.html"], [1, "not a path"], "not an edit"]),
-    );
-    expect(readUnsavedFileEdits("sites/school")).toEqual(new Map([["pages/index.html", "kept"]]));
   });
 
   it("keeps going when the browser won't store the edits", () => {

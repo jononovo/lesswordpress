@@ -8,8 +8,7 @@ const UNSAVED_FILE_EDITS_STORAGE_KEY_PREFIX = "builder.file-editor.unsaved-edits
 /** The edits kept for the editor; none when there are none or they can't be read. */
 export function readUnsavedFileEdits(editorKey: string): Map<string, string> {
   try {
-    const storedEdits: unknown = JSON.parse(localStorage.getItem(UNSAVED_FILE_EDITS_STORAGE_KEY_PREFIX + editorKey) ?? "[]");
-    return new Map(Array.isArray(storedEdits) ? storedEdits.filter(isUnsavedFileEdit) : []);
+    return new Map(JSON.parse(localStorage.getItem(UNSAVED_FILE_EDITS_STORAGE_KEY_PREFIX + editorKey) ?? "[]"));
   } catch {
     return new Map();
   }
@@ -24,8 +23,4 @@ export function keepUnsavedFileEdits(editorKey: string, unsavedEdits: ReadonlyMa
   } catch {
     // Storage is full or turned off: the edits stay in memory for this visit.
   }
-}
-
-function isUnsavedFileEdit(storedEdit: unknown): storedEdit is [string, string] {
-  return Array.isArray(storedEdit) && storedEdit.length === 2 && typeof storedEdit[0] === "string" && typeof storedEdit[1] === "string";
 }

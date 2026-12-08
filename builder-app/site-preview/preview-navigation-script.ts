@@ -19,15 +19,9 @@ function sendPreviewLinksToBuilder(linkMessageType: string) {
       window.parent.postMessage({ type: linkMessageType, href }, "*");
       return;
     }
-    let fragment = href.slice(1);
-    try {
-      fragment = decodeURIComponent(fragment);
-    } catch {
-      // A fragment that isn't percent-encoded text is looked for as written.
-    }
-    const fragmentTarget = fragment ? (document.getElementById(fragment) ?? document.getElementsByName(fragment)[0]) : undefined;
+    const fragmentTarget = document.getElementById(href.slice(1));
     if (fragmentTarget) fragmentTarget.scrollIntoView();
-    else if (fragment === "" || fragment.toLowerCase() === "top") window.scrollTo(0, 0);
+    else if (href === "#" || href === "#top") window.scrollTo(0, 0);
   });
 }
 
