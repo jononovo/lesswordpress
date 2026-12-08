@@ -2,7 +2,6 @@ import { parseResponse } from "hono/client";
 import { Check, Copy, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { hasCapability } from "../../builder-worker/role-permissions/role-capability-checks";
-import { hashSiteFileContent } from "../../site-publisher/site-file-content-hashes";
 import { builderApiClient } from "../builder-api/builder-api-client";
 import { builderApiErrorMessage } from "../builder-api/builder-api-error-message";
 import { useBuilderApiData } from "../builder-api/use-builder-api-data";
@@ -12,6 +11,7 @@ import { Notice } from "../builder-ui/Notice";
 import { formatByteSize } from "../builder-ui/format-byte-size";
 import { useOpenSite } from "../open-site/open-site-context";
 import { SiteLockedBanner } from "../open-site/SiteLockedBanner";
+import { uploadSiteImage } from "./site-image-requests";
 
 /** The images in the version being edited, under its `images/` folder, by their path in it. */
 async function requestSiteImageList(siteId: string) {
@@ -42,13 +42,7 @@ export function SiteImagesPage() {
     setUploading(true);
     try {
       for (const upload of uploads) {
-        const imageContent = new Uint8Array(await upload.arrayBuffer());
-        await parseResponse(
-          builderApiClient.sites[":siteId"].images[":imageName{.+}"].$put(
-            { param: { siteId: site.id, imageName: upload.name }, header: { "x-content-hash": await hashSiteFileContent(imageContent) } },
-            { headers: upload.type ? { "content-type": upload.type } : undefined, init: { body: imageContent } },
-          ),
-        );
+        await uploadSiteImage(site.id, upload.name, new Uint8Array(await upload.arrayBuffer()), upload.type || undefined);
       }
       await reloadAfterChange();
     } catch (uploadFailure) {
