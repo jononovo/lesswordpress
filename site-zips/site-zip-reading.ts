@@ -1,7 +1,7 @@
 import { unzipSync, type UnzipFileFilter, type Unzipped } from "fflate";
 import { checkSiteFilePath } from "../builder-worker/site-files/site-file-paths";
 import { MAX_UPLOADED_SITE_BYTES, MAX_UPLOADED_SITE_FILE_BYTES, MAX_UPLOADED_SITE_FILES } from "../builder-worker/site-files/uploaded-site-file-limits";
-import { SITE_DOWNLOAD_GENERAL_FOLDER } from "./site-download-zip";
+import { SITE_DOWNLOAD_GENERAL_FOLDER } from "./site-download-general-folder";
 
 /** A file in a site zip, or in a folder picked to import: its path there, and its size in bytes. */
 export interface SiteBundleEntry {

@@ -1,13 +1,7 @@
 import { strToU8, zipSync, type Zippable } from "fflate";
 import siteSkill from "../skills/SITE.md?raw";
+import { SITE_DOWNLOAD_GENERAL_FOLDER } from "./site-download-general-folder";
 import generalFolderReadme from "./site-download-general-readme.md?raw";
-
-/**
- * The folder a download holds beside the site's own folder when it's asked
- * for: the offline viewer, a README and the site skill. It's tooling, not
- * site content, so reading a site zip leaves it out.
- */
-export const SITE_DOWNLOAD_GENERAL_FOLDER = "_general";
 
 /** What a download holds: hosted's three Download options. */
 export interface SiteDownloadChoices {
