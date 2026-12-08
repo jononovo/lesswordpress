@@ -11,27 +11,30 @@ Do the steps in order. Each ends with a check; stop and fix a failed check befor
 
 ## 1. Ask the owner
 
-Everything in `skills/SETUP.md` step 1, plus:
+The owner does only what Cloudflare has no API for; you do the rest.
 
-1. **R2**: open **R2 Object Storage** in the dashboard once and complete its checkout (free tier; it may ask for a card).
-2. **Zero Trust**: open **Zero Trust** once, pick a team name and the **Free** plan (it may ask for a card). The team name becomes `<team>.cloudflareaccess.com`.
-3. **The setup token**, used once: **My Profile › API Tokens › Create Token**, from the **Edit Cloudflare Workers** template, adding:
-   - Account › **D1** › Edit
-   - Account › **Workers R2 Storage** › Edit
-   - Account › **Access: Apps and Policies** › Edit
-   - Account › **Access: Organizations, Identity Providers, and Groups** › Edit
-   - Account › **Access: Service Tokens** › Edit
-   - Zone › **Zone** › Read and Zone › **DNS** › Edit, for the sites' zones
-4. **The runtime token**, which the builder keeps: **Create Token › Custom token**:
-   - Account › **Workers Scripts** › Edit
-   - Account › **D1** › Read
-   - Account › **Access: Apps and Policies** › Edit
-   - Zone › **Workers Routes** › Edit, Zone › **Zone** › Read and Zone › **DNS** › Edit, for the sites' zones
-5. **Their email address**: the builder's first admin.
+1. **A Cloudflare account** (free): https://dash.cloudflare.com/sign-up, and its email confirmed.
+2. **R2**: open **R2 Object Storage** in the dashboard once and complete its checkout. It's free up to 10 GB, but may ask for a card.
+3. **The setup token**: open this link, pick the account, click **Continue to summary**, then **Create Token**:
 
-The setup token goes in `.env` as `CLOUDFLARE_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID`; never in a chat. The owner can delete it after step 6.
+   https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22account_api_tokens%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&name=LessWordPress%20setup
 
-## 2. Storage
+   It can make the other tokens setup needs, and you delete it at the end. The owner puts it in `.env` as `CLOUDFLARE_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID` from the account's home page; never in a chat.
+4. **Their email address**: the builder's first admin.
+5. **A domain**, if the site has one: already on this Cloudflare account, or added there with its nameservers changed at the registrar.
+
+## 2. Tokens and the account
+
+With `C="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"` and the header `Authorization: Bearer <token>` on each call:
+
+1. **Permission groups**: `GET $C/tokens/permission_groups` lists each group's `id` by `name`.
+2. **A working token** for the rest of setup: `POST $C/tokens` with `{"name": "LessWordPress setup work", "policies": [{"effect": "allow", "resources": {"com.cloudflare.api.account.<account id>": "*"}, "permission_groups": [{"id": "…"}, …]}, {"effect": "allow", "resources": {"com.cloudflare.api.account.<account id>": {"com.cloudflare.api.account.zone.*": "*"}}, "permission_groups": [{"id": "…"}, …]}]}`. Account groups: Workers Scripts Write, Workers R2 Storage Write, D1 Write, Account Settings Read, Access: Apps and Policies Write, Access: Organizations, Identity Providers, and Groups Write, Access: Service Tokens Write, Turnstile Sites Write. Zone groups: Zone Read, DNS Write, Workers Routes Write. Put its `value` in `.env` as `CLOUDFLARE_API_TOKEN` for steps 3 to 8.
+3. **The runtime token**, which the builder keeps: the same call, named "LessWordPress builder", with Workers Scripts Write, D1 Read and Access: Apps and Policies Write, and the zone groups Zone Read, DNS Write and Workers Routes Write. Keep its `value` for step 6.
+4. **A workers.dev subdomain**, where the builder and each site get an address: `GET $C/workers/subdomain`; if there's none, `PUT` it with `{"subdomain": "<a name>"}`.
+5. **The Zero Trust team**, for sign-in: `GET $C/access/organizations`; if there's none, `POST` it with `{"name": "<organization>", "auth_domain": "<team>.cloudflareaccess.com"}`. If Cloudflare refuses, the owner opens **Zero Trust** once and picks the **Free** plan.
+6. **The spam check**, optional: `POST $C/challenges/widgets` with `{"name": "LessWordPress", "mode": "managed", "domains": ["<the sites' domains>"]}` gives the Turnstile `sitekey` and `secret` for step 6.
+
+## 3. Storage
 
 ```sh
 npm install && npm run build
@@ -42,7 +45,7 @@ npx wrangler r2 bucket create lesswordpress
 
 Check: `npx wrangler d1 execute lesswordpress --remote --command "SELECT name FROM sqlite_master WHERE type = 'table'"` lists `users`, `sites` and `submissions`.
 
-## 3. Deploy
+## 4. Deploy
 
 ```sh
 npx wrangler deploy
@@ -50,7 +53,7 @@ npx wrangler deploy
 
 It prints the builder's address, `https://lesswordpress-builder.<subdomain>.workers.dev`. Opening it now answers "Sign-in isn't set up": nothing is let in yet.
 
-## 4. Sign-in with Cloudflare Access
+## 5. Sign-in with Cloudflare Access
 
 With `A="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/access"` and the header `Authorization: Bearer $CLOUDFLARE_API_TOKEN` on each call:
 
@@ -59,7 +62,7 @@ With `A="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ac
 3. **The members' policy**, which the builder keeps in step with its members: `POST $A/policies` with `{"name": "LessWordPress members", "decision": "allow", "include": [{"email": {"email": "<owner's email>"}}]}`. Keep its `id`.
 4. **The application**: `POST $A/apps` with `{"name": "LessWordPress builder", "type": "self_hosted", "domain": "<builder's hostname>", "session_duration": "24h", "allowed_idps": ["<email code id>"], "auto_redirect_to_identity": true, "policies": [{"id": "<policy id>", "precedence": 1}]}`. Keep its `aud`.
 
-## 5. The builder's secrets
+## 6. The builder's secrets
 
 Write them to a file outside the repo, store them, then delete the file:
 
@@ -69,7 +72,7 @@ Write them to a file outside the repo, store them, then delete the file:
   "ACCESS_APPLICATION_AUDIENCE": "<aud>",
   "ACCESS_POLICY_ID": "<policy id>",
   "CLOUDFLARE_ACCOUNT_ID": "<account id>",
-  "CLOUDFLARE_API_TOKEN": "<the runtime token>",
+  "CLOUDFLARE_API_TOKEN": "<the runtime token, step 2.3>",
   "IP_HASH_SALT": "<openssl rand -hex 32>"
 }
 ```
@@ -78,7 +81,7 @@ Write them to a file outside the repo, store them, then delete the file:
 npx wrangler secret bulk builder-secrets.json && rm builder-secrets.json
 ```
 
-Add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` for the spam check (`skills/SETUP.md` step 2 makes the widget), and `ANTHROPIC_API_KEY` only if the owner wants Stitch on Claude. Without it Stitch uses Workers AI, which needs no setup and is free up to 10,000 Neurons a day.
+Add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` for the spam check (step 2.6), and `ANTHROPIC_API_KEY` only if the owner wants Stitch on Claude. Without it Stitch uses Workers AI, which needs no setup and is free up to 10,000 Neurons a day.
 
 Then make the owner the first admin:
 
@@ -88,7 +91,7 @@ npx wrangler d1 execute lesswordpress --remote --command "INSERT INTO users (ema
 
 Check: the owner opens the builder's address, gets an email code, and sees the Sites screen. Members they add in **Members** get the same sign-in; the builder adds their emails to the policy.
 
-## 6. The CLI's access
+## 7. The CLI's access
 
 1. **A service token**: `POST $A/service_tokens` with `{"name": "LessWordPress CLI"}`. Its `client_secret` is shown once.
 2. **Let it in**: `POST $A/policies` with `{"name": "LessWordPress CLI", "decision": "non_identity", "include": [{"service_token": {"token_id": "<token's id>"}}]}`, then add that policy to the application with precedence 2 (`PUT $A/apps/<app id>` with both policies).
@@ -97,11 +100,15 @@ Check: the owner opens the builder's address, gets an email code, and sees the S
 
 Check: `npm run lesswordpress -- whoami` prints the member and their role. `npm run lesswordpress -- --help` lists every command.
 
-## 7. The first site
+## 8. The first site
 
 Make it in the builder (**Add new site**: from the template, or **Import** a zip or folder) or with the CLI (`sites create`, `import`). For a WordPress site, follow `skills/WORDPRESS.md`. Then **Publish** and **Put online**, and connect the domain on the site's page (**Domains**). The domain's zone must be on the account.
 
 Check: the site answers at its address and its domain, a test form arrives in **Submissions**, and a crawl of the old addresses answers 200 or a redirect.
+
+## 9. Clean up
+
+Delete the two setup tokens, so only the builder's own token is left: `GET $C/tokens` lists them; `DELETE $C/tokens/<id>` for "LessWordPress setup work", then for "LessWordPress setup" with the working token. To update the builder later, the owner makes a new setup token with the same link.
 
 ## Updating
 
@@ -109,8 +116,8 @@ After pulling a newer LessWordPress: `npm install`, `npm run build`, `npx wrangl
 
 ## When something fails
 
-- **"Sign-in isn't set up"** after step 5: a secret is missing; `npx wrangler secret list` shows which are set.
-- **The email code arrives but the builder answers "isn't a member"**: the email isn't in `users` (step 5), or differs in spelling.
+- **"Sign-in isn't set up"** after step 6: a secret is missing; `npx wrangler secret list` shows which are set.
+- **The email code arrives but the builder answers "isn't a member"**: the email isn't in `users` (step 6), or differs in spelling.
 - **Permission errors from Cloudflare**: the token in use needs the permission the error names.
-- **Publish fails**: the runtime token can't publish Workers, or the account has no workers.dev subdomain (`skills/SETUP.md` step 1.2).
+- **Publish fails**: the runtime token can't publish Workers, or the account has no workers.dev subdomain (step 2.4).
 - **Stitch says the day's free allowance is used**: Workers AI's 10,000 daily Neurons are spent; it's back after midnight UTC.
