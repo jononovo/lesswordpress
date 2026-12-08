@@ -10,11 +10,7 @@ import { Card, CardBody, CardHeader } from "../builder-ui/Card";
 import { Notice } from "../builder-ui/Notice";
 import { useOpenSite } from "../open-site/open-site-context";
 import { SiteLockedBanner } from "../open-site/SiteLockedBanner";
-
-/** The site's versions, newest first, with its live version and its draft, as `GET /api/builder/sites/:siteId/versions` answers them. */
-function requestSiteVersionList(siteId: string) {
-  return parseResponse(builderApiClient.sites[":siteId"].versions.$get({ param: { siteId } }));
-}
+import { requestSiteVersionList } from "./site-version-list-request";
 
 /**
  * Hosted's Versions screen (its page and VersionsClient): Save backup, and
