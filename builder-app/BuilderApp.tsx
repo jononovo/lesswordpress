@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router";
 import { PageNotFound } from "./app-shell/PageNotFound";
 import { RootShellLayout } from "./app-shell/RootShellLayout";
+import { MasterFilesPage } from "./master-files/MasterFilesPage";
 import { MemberSignInGate } from "./member-sign-in/MemberSignInGate";
 import { MemberListPage } from "./members/MemberListPage";
 import { OpenSiteLayout } from "./open-site/OpenSiteLayout";
@@ -25,6 +26,7 @@ export function BuilderApp() {
             <Route path="submissions" element={<SubmissionListPage />} />
             <Route path="submissions/:submissionId" element={<SubmissionDetailPage />} />
             <Route path="members" element={<MemberListPage />} />
+            <Route path="master-files" element={<MasterFilesPage />} />
             <Route path="*" element={<PageNotFound />} />
           </Route>
           <Route path="sites/:siteId" element={<OpenSiteLayout />}>

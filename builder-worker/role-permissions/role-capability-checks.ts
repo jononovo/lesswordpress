@@ -47,6 +47,11 @@ export function canPublishDraft(role: MemberRole, site: { lockedAt: Date | null 
   return hasCapability(role, "version.publish", { siteLocked: site.lockedAt !== null });
 }
 
+/** Master Files, the files every site shares, are for admins, as hosted's are for its platform admins. */
+export function canOpenMasterFiles(role: MemberRole): boolean {
+  return role === "admin";
+}
+
 export function roleLabel(role: MemberRole): string {
   if (role === "news-contributor") return "News contributor";
   return role.charAt(0).toUpperCase() + role.slice(1);

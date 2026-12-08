@@ -9,7 +9,8 @@ import { refuseBuilderRequest } from "../builder-route-refusal";
 import { refuseInvalidBuilderRequest } from "../builder-request-validation";
 import type { BuilderWorkerContext } from "../builder-worker-context";
 import { requireAdminMember } from "../role-permissions/builder-route-gates";
-import { EMAIL_SETTINGS_PATH, emailSettingsSchema, formatEmailSettings, loadEmailSettings, saveEmailSettings } from "./email-settings";
+import { emailSettingsSchema, formatEmailSettings, loadEmailSettings, saveEmailSettings } from "./email-settings";
+import { EMAIL_SETTINGS_PATH } from "./email-settings-path";
 
 const masterFileParamsSchema = z.object({ filePath: z.string().min(1).max(256) });
 

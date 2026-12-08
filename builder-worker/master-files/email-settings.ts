@@ -1,13 +1,12 @@
 import { z } from "zod";
+import { EMAIL_SETTINGS_PATH } from "./email-settings-path";
 
 /**
  * Who gets an email for each form submission, from which address and with
  * what subject: hosted LessWordPress's `email-config.json` without the
  * SendGrid fields, since published sites send through Cloudflare. Kept in
- * R2 and edited in Master Files.
+ * R2 at `EMAIL_SETTINGS_PATH` and edited in Master Files.
  */
-export const EMAIL_SETTINGS_PATH = "_platform/email-config.json";
-
 export const emailSettingsSchema = z.object({
   /** Sender; blank means the fallback. It must be on a domain with Cloudflare Email Sending. */
   fromEmail: z.string().trim().optional(),

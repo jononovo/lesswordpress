@@ -1,4 +1,4 @@
-import { BookOpen, Building2, ExternalLink, Files, Image, Inbox, LayoutDashboard, Newspaper, PanelLeft, Users, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ExternalLink, Files, FolderCog, Image, Inbox, LayoutDashboard, Newspaper, PanelLeft, Users, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { mergeClassNames } from "../builder-ui/class-names";
@@ -15,6 +15,8 @@ type SidebarMode =
       kind: "root";
       /** Members: for people who may manage them. */
       showMembers: boolean;
+      /** Master Files: for admins. */
+      showMasterFiles: boolean;
     }
   | {
       kind: "site";
@@ -29,11 +31,12 @@ const COLLAPSED_STORAGE_KEY = "builder.sidebar.collapsed";
 /** This LessWordPress's documentation, which its repository keeps. */
 const DOCUMENTATION_ADDRESS = "https://github.com/jononovo/lesswordpress/blob/main/docs/pages/index.md";
 
-function rootNavLinks(showMembers: boolean): SidebarLink[] {
+function rootNavLinks(showMembers: boolean, showMasterFiles: boolean): SidebarLink[] {
   return [
     { href: "/dashboard", label: "Sites", icon: Building2 },
     { href: "/submissions", label: "Submissions", icon: Inbox },
     ...(showMembers ? [{ href: "/members", label: "Members", icon: Users }] : []),
+    ...(showMasterFiles ? [{ href: "/master-files", label: "Master Files", icon: FolderCog }] : []),
     { href: DOCUMENTATION_ADDRESS, label: "Documentation", icon: BookOpen, external: true },
   ];
 }
@@ -95,7 +98,7 @@ export function Sidebar({ mode }: { mode: SidebarMode }) {
     }
   };
 
-  const links = mode.kind === "root" ? rootNavLinks(mode.showMembers) : siteNavLinks(mode.siteId, mode.liveSiteAddress);
+  const links = mode.kind === "root" ? rootNavLinks(mode.showMembers, mode.showMasterFiles) : siteNavLinks(mode.siteId, mode.liveSiteAddress);
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canDeleteFilePath,
+  canOpenMasterFiles,
   canPublishDraft,
   canWriteFilePath,
   denyMessage,
@@ -59,6 +60,12 @@ describe("what each role may do", () => {
     expect(canPublishDraft("editor", { lockedAt: null })).toBe(true);
     expect(canPublishDraft("editor", { lockedAt: new Date() })).toBe(false);
     expect(canPublishDraft("news-contributor", { lockedAt: null })).toBe(false);
+  });
+
+  it("opens Master Files to admins only", () => {
+    expect(canOpenMasterFiles("admin")).toBe(true);
+    expect(canOpenMasterFiles("editor")).toBe(false);
+    expect(canOpenMasterFiles("news-contributor")).toBe(false);
   });
 
   it("withholds Stitch's createFile from admins' and editors' agents only", () => {
