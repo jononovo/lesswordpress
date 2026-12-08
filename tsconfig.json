@@ -17,6 +17,9 @@
       "path": "./tsconfig.site-assets.json"
     },
     {
+      "path": "./tsconfig.site-zips.json"
+    },
+    {
       "path": "./tsconfig.node.json"
     }
   ]
