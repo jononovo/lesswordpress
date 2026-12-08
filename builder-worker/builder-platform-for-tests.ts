@@ -31,7 +31,8 @@ const BUILDER_SETTINGS_FOR_TESTS = {
  * has no known length, so here R2 reads a stream before storing it.
  */
 export async function startBuilderPlatformForTests() {
-  const platformProxy = await getPlatformProxy<BuilderWorkerEnv>({ configPath: "wrangler.jsonc", envFiles: [], persist: false });
+  // Without remote bindings: Workers AI is one, and a test passes a stand-in for it.
+  const platformProxy = await getPlatformProxy<BuilderWorkerEnv>({ configPath: "wrangler.jsonc", envFiles: [], persist: false, remoteBindings: false });
   await applyDatabaseMigrations(platformProxy.env.DB);
   const siteFiles = platformProxy.env.SITE_FILES;
   const siteFilesForTests = {

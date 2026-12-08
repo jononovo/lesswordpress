@@ -1,4 +1,4 @@
-import { Code2, Eye, FilePlus, Files, Loader2, Save, Upload } from "lucide-react";
+import { Code2, Eye, FilePlus, Files, Loader2, Save, Sparkles, Upload } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { MAX_BINARY_SITE_FILE_BYTES } from "../../builder-worker/site-files/site-file-size-limits";
@@ -9,6 +9,7 @@ import { Button } from "../builder-ui/Button";
 import { Input } from "../builder-ui/Input";
 import { Notice } from "../builder-ui/Notice";
 import { mergeClassNames } from "../builder-ui/class-names";
+import type { StitchFileAccess } from "../stitch/stitch-tools";
 import { CodeEditor } from "./CodeEditor";
 import { DeleteFileDialog } from "./DeleteFileDialog";
 import { FileTree } from "./FileTree";
@@ -52,6 +53,8 @@ interface FileEditorProps<ListedFile extends EditorFile> {
   onFilesChanged?: () => Promise<void>;
   /** Draws the open file's page; without it, as in Master Files, Preview shows the file's text. */
   renderPreview?: (filePreview: FilePreview<ListedFile>) => ReactNode;
+  /** Draws Stitch in a tab beside Files, with the files as it reaches them; Master Files has none. */
+  renderStitchPanel?: (stitchFileAccess: StitchFileAccess) => ReactNode;
 }
 
 type FileDialog = { kind: "rename" | "move-to-parent-folder" | "move-to-subfolder" | "delete"; filePath: string };
@@ -59,6 +62,8 @@ type FileDialog = { kind: "rename" | "move-to-parent-folder" | "move-to-subfolde
 /** The paths the new-file box suggests: a page, or a news post where only news may be created (a locked site, a news contributor). */
 const NEW_PAGE_PATH_EXAMPLE = "pages/about.html";
 const NEW_NEWS_POST_PATH_EXAMPLE = "pages/news/your-post.html";
+
+const LEFT_COLUMN_TAB_CLASSES = "flex-1 justify-center font-semibold uppercase tracking-wide";
 
 /**
  * Hosted's file editor: the file tree beside Monaco, with Code and Preview,
@@ -93,8 +98,12 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
   siteFileChanges,
   onFilesChanged,
   renderPreview,
+  renderStitchPanel,
 }: LoadedFileEditorProps<ListedFile>) {
   const [searchParams] = useSearchParams();
+  const [leftColumnTab, setLeftColumnTab] = useState<"files" | "stitch">("files");
+  // Stitch loads when its tab first opens, then stays, so its chat lasts while Files is shown.
+  const [stitchOpened, setStitchOpened] = useState(false);
   const [activePath, setActivePath] = useState(() => initialOpenFilePath(files, searchParams.get("path")));
   const [expandedFolders, setExpandedFolders] = useState(() => new Set(activePath ? folderPathsOf(activePath) : []));
   const [content, setContent] = useState("");
@@ -229,6 +238,14 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
     setOpenFileReloads((reloads) => reloads + 1);
   }
 
+  /** Saves a new file, then opens it in the tree: New file, and Stitch's createFile. */
+  async function saveNewFile(filePath: string, fileText: string) {
+    await saveFileText(filePath, fileText);
+    await reloadAfterChange();
+    expandFolders(folderPathsOf(filePath));
+    setActivePath(filePath);
+  }
+
   async function createFile() {
     const filePath = creatingPath.trim();
     if (!filePath) return;
@@ -239,16 +256,34 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
     }
     setError(null);
     try {
-      await saveFileText(filePath, "");
+      await saveNewFile(filePath, "");
     } catch (createFailure) {
       setError(builderApiErrorMessage(createFailure));
       return;
     }
     setCreatingPath("");
-    await reloadAfterChange();
-    expandFolders(folderPathsOf(filePath));
-    setActivePath(filePath);
   }
+
+  /** The files as Stitch's tools reach them: as the editor shows them, with edits going where typing would. */
+  const stitchFileAccess: StitchFileAccess = {
+    filePaths: files.map((file) => file.path),
+    openFile: activePath ? { path: activePath, text: content } : null,
+    readFileText: async (filePath) => {
+      if (filePath === activePath) return content;
+      const unsavedEdit = unsavedEdits.get(filePath);
+      if (unsavedEdit !== undefined) return unsavedEdit;
+      const listedFile = files.find((file) => file.path === filePath);
+      if (!listedFile) throw new Error(`There's no file at ${filePath}.`);
+      return readFileText(listedFile);
+    },
+    canEditFile,
+    canCreateFile: (filePath) => siteFileChanges?.canCreateFile(filePath) ?? false,
+    editFile: (filePath, fileText) => {
+      if (filePath === activePath) editOpenFile(fileText);
+      else setUnsavedEdits((previousEdits) => new Map(previousEdits).set(filePath, fileText));
+    },
+    createFile: saveNewFile,
+  };
 
   // Uploads go into the open file's folder: with `images/logo.png` open, they land in `images/`.
   async function uploadFiles(changes: SiteFileChanges, uploads: File[]) {
@@ -311,11 +346,33 @@ function LoadedFileEditor<ListedFile extends EditorFile>({
     <div className="flex flex-1 overflow-hidden">
       <div className="flex w-72 shrink-0 flex-col border-r border-neutral-200 bg-white">
         <div className="border-b border-neutral-200 px-3 py-2">
-          <p className="flex items-center gap-2 px-1 py-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            <Files className="h-4 w-4" /> Files
-          </p>
+          {renderStitchPanel ? (
+            <div role="tablist" className="inline-flex h-8 w-full items-center rounded-md border border-neutral-300 bg-neutral-100 p-0.5 text-xs">
+              <EditorViewTab className={LEFT_COLUMN_TAB_CLASSES} selected={leftColumnTab === "files"} onSelect={() => setLeftColumnTab("files")}>
+                <Files className="h-3.5 w-3.5" /> Files
+              </EditorViewTab>
+              <EditorViewTab
+                className={LEFT_COLUMN_TAB_CLASSES}
+                selected={leftColumnTab === "stitch"}
+                onSelect={() => {
+                  setLeftColumnTab("stitch");
+                  setStitchOpened(true);
+                }}
+              >
+                <Sparkles className="h-3.5 w-3.5" /> Stitch
+              </EditorViewTab>
+            </div>
+          ) : (
+            <p className="flex items-center gap-2 px-1 py-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <Files className="h-4 w-4" /> Files
+            </p>
+          )}
         </div>
-        <div className="flex min-h-0 flex-1 flex-col">
+        {/* Hidden rather than unmounted, as hosted does, so the tree and the chat keep their place. */}
+        {renderStitchPanel && stitchOpened && (
+          <div className={mergeClassNames("flex min-h-0 flex-1 flex-col", leftColumnTab !== "stitch" && "hidden")}>{renderStitchPanel(stitchFileAccess)}</div>
+        )}
+        <div className={mergeClassNames("flex min-h-0 flex-1 flex-col", leftColumnTab !== "files" && "hidden")}>
           {siteFileChanges && (
             <div className="border-b border-neutral-200 px-3 py-2">
               <div className="flex gap-2">
@@ -480,7 +537,16 @@ function fileTextDocument(fileText: string): string {
   return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:16px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-wrap:break-word">${escapeHtml(fileText)}</pre>`;
 }
 
-function EditorViewTab({ selected, disabled, onSelect, children }: { selected: boolean; disabled?: boolean; onSelect: () => void; children: ReactNode }) {
+interface EditorViewTabProps {
+  selected: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+  /** The Files and Stitch tabs fill the left column's width, in capitals, as in hosted. */
+  className?: string;
+  children: ReactNode;
+}
+
+function EditorViewTab({ selected, disabled, onSelect, className, children }: EditorViewTabProps) {
   return (
     <button
       type="button"
@@ -492,6 +558,7 @@ function EditorViewTab({ selected, disabled, onSelect, children }: { selected: b
         "inline-flex h-full items-center gap-1.5 rounded px-2.5 font-medium transition",
         selected ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-800",
         disabled && "cursor-not-allowed opacity-50",
+        className,
       )}
     >
       {children}
