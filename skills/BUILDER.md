@@ -14,7 +14,7 @@ Do the steps in order. Each ends with a check; stop and fix a failed check befor
 The owner does only what Cloudflare has no API for; you do the rest.
 
 1. **Sign up** for a free Cloudflare account at https://dash.cloudflare.com/sign-up, and confirm the email.
-2. **Turn on R2**: open **R2 Object Storage** in the dashboard and complete its checkout. It's free up to 10 GB, but may ask for a card.
+2. **Turn on R2**: open **R2 Object Storage** in the dashboard and complete its checkout. It's free up to 10 GB, but needs a payment method (card, bank, PayPal, Apple Pay or Google Pay) and a billing address.
 3. **Make the setup token**: open this link (pick the account if asked), click **Continue to summary**, then **Create Token**, and paste the token into `.env` as `CLOUDFLARE_API_TOKEN`, never in a chat:
 
    https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22account_api_tokens%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&name=LessWordPress%20setup
